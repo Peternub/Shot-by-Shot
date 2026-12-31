@@ -1,5 +1,6 @@
 import { addDays, metrics, platforms, sections } from '/shared/domain.js';
-import { demoNiche, demoPanel, landing } from './landing.js';
+import { landing } from './landing.js';
+import { demoActions, demoNiche } from './demo.js';
 import { goalsScreen, overview, planScreen, producerScreen, profileForm, settings, shell } from './screens.js';
 import { sceneFields, videoProject, videos } from './videos.js';
 import {
@@ -321,12 +322,7 @@ const actions = {
     showAuth();
     toast('Новый код отправлен');
   },
-  demo: (value) => {
-    store.demo = Number(value);
-    const panel = document.querySelector('#demo-panel');
-    panel.innerHTML = demoPanel();
-    panel.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
-  },
+  ...demoActions,
   logout: async () => {
     await api('/auth/logout', { method: 'POST' });
     Object.assign(store, { owner: null, data: null, project: null, chat: null, menu: false });

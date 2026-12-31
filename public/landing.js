@@ -1,11 +1,6 @@
 import { plans } from '/shared/domain.js';
-import { brand, button, e, icon, nav, nf, pill, store } from './ui.js';
-
-const demos = [
-  { niche: 'Кофейня', file: 'coffee', icon: 'coffee', title: 'Чем латте отличается от капучино?', frames: ['Два стакана сверху', 'Пролив эспрессо крупно', 'Как взбивается молоко'], final: 'Покажите текстуру пены и пригласите попробовать оба напитка.' },
-  { niche: 'Барбершоп', file: 'barber', icon: 'scissors', title: 'Как мастер делает плавный переход?', frames: ['Инструменты на столе', 'Движение машинки сбоку', 'Готовый переход крупно'], final: 'Покажите результат с двух ракурсов и предложите записаться.' },
-  { niche: 'Салон красоты', file: 'salon', icon: 'heart', title: 'Как выглядит аккуратное покрытие?', frames: ['Палитра оттенков сверху', 'Кисточка и руки крупно', 'Готовые ногти у окна'], final: 'Покажите оттенок при дневном свете и пригласите на запись.' }
-];
+import { brand, button, icon, nav, nf, pill, store } from './ui.js';
+import { demoPanel } from './demo.js';
 
 export function pricing(cardsOnly = false) {
   return `<div class="price-grid">${plans.map((plan) => `<article class="price-card ${plan.soon ? '' : 'featured'}">
@@ -17,21 +12,6 @@ export function pricing(cardsOnly = false) {
     ${button(plan.soon ? (cardsOnly ? 'Выбрать после запуска' : 'Выбрать тариф') : cardsOnly ? 'Текущий тариф' : 'Начать бесплатно',
       cardsOnly ? 'no-op' : 'signup-plan', { variant: plan.soon ? 'secondary' : 'primary', right: 'arrow-up-right', value: plan.id, disabled: cardsOnly })}
   </article>`).join('')}</div>`;
-}
-
-export function demoPanel() {
-  const demo = demos[store.demo];
-  return `<div class="demo-picker" role="group" aria-label="Ниша для примера">
-      ${demos.map((row, i) => `<button type="button" class="demo-pill ${i === store.demo ? 'current' : ''}" data-action="demo" data-value="${i}" aria-pressed="${i === store.demo}">${icon(row.icon)} ${row.niche}</button>`).join('')}
-    </div>
-    <div class="demo-layout">
-      <article class="demo-script card"><p class="eyebrow">Сценарий · ${e(demo.niche)}</p><h3>${e(demo.title)}</h3>
-        <ol class="demo-frames">${demo.frames.map((frame, i) => `<li><span>0${i + 1}</span><img src="/media/${demo.file}.webp" alt="" loading="lazy"><div><strong>${e(frame)}</strong><small>${[3, 6, 7][i]} сек · исходный кадр</small></div></li>`).join('')}</ol>
-        <p class="demo-note">${e(demo.final)}</p>
-      </article>
-      <article class="demo-result"><div class="demo-player"><video controls preload="none" playsinline poster="/media/${demo.file}.webp" aria-label="Демонстрационный ролик">
-        <source src="/media/${demo.file}.mp4" type="video/mp4"></video></div><div><h3>Готовый ролик</h3><span>9:16 · MP4</span></div></article>
-    </div>`;
 }
 
 export function landing() {
@@ -66,7 +46,7 @@ export function landing() {
           `<div>${icon(symbol)}<span>${title}</span></div>`).join('')}
       </section>
       <section id="demo" class="frame marketing-section">
-        <div class="marketing-intro"><p class="eyebrow">Демо</p><h2>Путь от сценария<br>до публикации</h2><p>Выберите нишу и посмотрите, какие кадры снять и как они соберутся в ролик.</p></div>
+        <div class="marketing-intro"><p class="eyebrow">Демо</p><h2>Путь от сценария<br>до публикации</h2><p>Выберите нишу и пройдите три этапа создания ролика.</p></div>
         <div id="demo-panel">${demoPanel()}</div>
       </section>
       <section id="prices" class="price-section"><div class="frame marketing-section">
@@ -87,5 +67,3 @@ export function landing() {
     <footer class="frame site-footer">${brand('#top')}<span>ИИ-продюсер для малого бизнеса</span><a href="#top">Наверх ${icon('arrow-up')}</a></footer>
   </div>`;
 }
-
-export const demoNiche = () => demos[store.demo].niche;
