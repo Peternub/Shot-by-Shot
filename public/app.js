@@ -1,4 +1,5 @@
 import { addDays, metrics, platforms, sections } from '/shared/domain.js';
+import { mountSlides } from './slides.js';
 import { landing } from './landing.js';
 import { demoActions, demoNiche, mountDemo } from './demo.js';
 import { goalsScreen, overview, planScreen, producerScreen, profileForm, settings, shell } from './screens.js';
@@ -13,6 +14,7 @@ const dialog = document.querySelector('#modal');
 const screens = { overview, goals: goalsScreen, videos, producer: producerScreen, settings, plan: planScreen };
 const videoSteps = ['script', 'shoot', 'edit', 'export'];
 let recorder;
+let slides;
 
 function parseRoute() {
   const match = location.hash.match(/^#\/([^/]+)(?:\/([^/]+))?(?:\/([^/]+))?$/);
@@ -31,11 +33,13 @@ function parseRoute() {
 }
 
 function show() {
+  slides?.destroy();
+  slides = null;
   const privateRoute = parseRoute();
   if (!store.owner || !privateRoute) {
     root.innerHTML = landing();
     void mountDemo();
-    if (['#top', '#story', '#demo', '#prices', '#faq'].includes(location.hash)) document.querySelector(location.hash).scrollIntoView({ behavior: 'instant' });
+    slides = mountSlides(root.querySelector(".landing"));
     return;
   }
   root.querySelector(".gate-world")?.remove();
@@ -576,6 +580,7 @@ dialog.addEventListener('close', () => {
 
 window.addEventListener('hashchange', () => {
   store.menu = false;
+  if (slides && !location.hash.startsWith('#/')) return slides.sync();
   show();
   if (location.hash.startsWith('#/')) window.scrollTo({ top: 0, behavior: 'instant' });
 });

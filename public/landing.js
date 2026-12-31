@@ -19,11 +19,12 @@ export function landing() {
   const cta = (title, variant = 'primary') => authenticated
     ? nav('Открыть кабинет', '#/overview', variant, 'arrow-up-right')
     : button(title, 'signup', { variant, right: 'arrow-up-right' });
-  return `<div class="landing" id="top">
-    <div class="opening">
-      <header class="site-header frame">${brand('#top')}<nav aria-label="Навигация по странице"><a href="#demo">Демо</a><a href="#prices">Тарифы</a><a href="#faq">Вопросы</a></nav>
+  const header = `<header class="site-header frame">${brand('#top')}<nav aria-label="Навигация по странице"><a href="#demo">Демо</a><a href="#prices">Тарифы</a><a href="#faq">Вопросы</a></nav>
         <div class="site-actions">${authenticated ? nav('Кабинет', '#/overview', 'text-btn') : button('Войти', 'login', { variant: 'text-btn' })}</div>
-      </header>
+      </header>`;
+  return `<main class="landing">
+    <div id="top" class="slide opening">
+      ${header}
       <section class="hero frame">
         <div class="story-copy">
           <h1>Shot <em>by</em> Shot</h1>
@@ -34,9 +35,10 @@ export function landing() {
       </section>
       <a class="scroll-hint frame" href="#story">${icon('arrow-down')} Как это работает</a>
     </div>
-    <main>
-      <section id="story" class="story frame">
-        <div class="story-photo"><img src="/media/barber.webp" alt="Мастер за работой в барбершопе" loading="lazy"></div>
+    <div id="story" class="slide opening">
+      ${header}
+      <section class="story frame">
+        <div class="story-photo"><img src="/media/barber.webp" alt="Мастер за работой в барбершопе"></div>
         <div class="story-copy">
           <p class="eyebrow label-line"><span></span> Как это работает</p>
           <h2>Покажите своё дело <em>в кадре</em></h2>
@@ -44,12 +46,15 @@ export function landing() {
           <p>Загрузите отснятые кадры. Shot by Shot соберёт их в вертикальное видео и добавит титры.</p>
         </div>
       </section>
-      <section id="demo" aria-label="Демонстрация создания ролика">${demoPanel()}</section>
-      <section id="prices" class="price-section"><div class="frame marketing-section">
+      <a class="scroll-hint frame" href="#demo">${icon('arrow-down')} Посмотреть демо</a>
+    </div>
+    <section class="slide" id="demo" aria-label="Демонстрация создания ролика">${demoPanel()}</section>
+      <section id="prices" class="slide price-section"><div class="frame marketing-section">
         <div class="marketing-intro"><p class="eyebrow">Тарифы</p><h2>Начните с одного ролика</h2><p>В пилоте можно подготовить сценарий, смонтировать и скачать видео бесплатно.</p></div>
         ${pricing()}
       </div></section>
-      <section id="faq" class="frame marketing-section faq">
+      <div class="slide last-slide" id="faq">
+      <section class="frame marketing-section faq">
         <div class="marketing-intro"><p class="eyebrow">Ответы на вопросы</p><h2>Что нужно для старта</h2></div>
         <div>
           <details><summary>Можно снимать без лица? ${icon('plus')}</summary><p>Да. Включите этот режим в настройках профиля. Сценарий будет построен вокруг рук, предметов или записи экрана.</p></details>
@@ -59,7 +64,7 @@ export function landing() {
         </div>
       </section>
       <section class="frame closing"><div><h2>Снимите первый ролик</h2><p>Выберите, что хотите показать клиентам. Сценарий и монтаж возьмёт на себя продюсер.</p></div>${cta('Попробовать бесплатно')}</section>
-    </main>
-    <footer class="frame site-footer">${brand('#top')}<span>ИИ-продюсер для малого бизнеса</span><a href="#top">Наверх ${icon('arrow-up')}</a></footer>
-  </div>`;
+      <footer class="frame site-footer">${brand('#top')}<span>ИИ-продюсер для малого бизнеса</span><a href="#top">Наверх ${icon('arrow-up')}</a></footer>
+    </div>
+  </main>`;
 }

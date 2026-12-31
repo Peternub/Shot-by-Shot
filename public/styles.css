@@ -69,29 +69,32 @@ small { color: var(--muted); line-height: 1.5; }
 .site-header nav a:hover, .site-footer a:hover { color: #bdbdbd; }
 .site-actions { display: flex; justify-content: flex-end; gap: 9px; align-items: center; }
 .landing .btn { border-radius: 9px; }
-html:has(.landing) { scroll-snap-type: y proximity; }
-.opening, .story, #demo, .price-section, .faq { scroll-snap-align: start; }
-.opening { display: flex; flex-direction: column; min-height: 100svh; }
+.landing { position: relative; height: 100dvh; overflow: clip; }
+.slide { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: none;
+  opacity: 0; visibility: hidden; transition: opacity .32s ease, visibility 0s .32s; }
+.slide.active { opacity: 1; visibility: visible; transition: opacity .44s ease .14s; }
+.opening, .last-slide { display: flex; flex-direction: column; }
+.last-slide { justify-content: safe center; }
+.opening > * { flex-shrink: 0; }
 .hero, .story { display: grid; grid-template-columns: 1fr 1fr; gap: 6%; align-items: center; padding-block: 4svh; }
-.hero { flex: 1; }
-.hero h1 { font-size: min(8vw, 104px); line-height: 1.08; letter-spacing: -.075em; font-weight: 600; white-space: nowrap; }
+.hero, .story { flex: 1 0 auto; }
+.hero h1 { font-size: min(7.7vw, 100px); line-height: 1.08; letter-spacing: -.075em; font-weight: 600; white-space: nowrap; }
 .story-copy em { font-family: var(--serif); color: #bdbdbd; font-weight: 400; }
 .tagline { font-size: clamp(18px, 2.45vw, 32px); line-height: 1.22; font-weight: 600; letter-spacing: .025em; margin: 26px 0 42px; }
 .hero .btn { border-radius: 40px; padding: 16px 23px; gap: 18px; }
-.story-photo { position: relative; align-self: stretch; min-height: 350px; overflow: hidden; border-radius: 3px; }
+.story-photo { position: relative; align-self: stretch; min-height: 350px; overflow: hidden; border-radius: clamp(20px, 2.4vw, 36px); }
 .story-photo img { position: absolute; width: 100%; height: 100%; object-fit: cover; object-position: center 57%; }
 .scroll-hint { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; padding-bottom: 4svh; }
-.story { min-height: 100svh; padding-block: 9svh; }
+.story .story-photo { grid-column: 2; grid-row: 1; }
 .story h2 { font-size: clamp(44px, 5.6vw, 78px); line-height: 1.02; letter-spacing: -.06em; margin: 24px 0; }
 .story-copy h2 ~ p { color: #c6c6c6; font-size: clamp(16px, 1.4vw, 19px); max-width: 430px; margin-top: 16px; }
-.price-section { min-height: 100svh; display: grid; align-items: center; }
+.price-section { display: grid; align-items: safe center; }
 @media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .story-copy, .story-photo { animation: reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 75%; }
-    .story-photo img { animation: zoom-out linear both; animation-timeline: view(); animation-range: entry 0% exit 100%; }
-    @keyframes reveal { from { opacity: 0; transform: translateY(36px); } }
-    @keyframes zoom-out { from { transform: scale(1.16); } to { transform: scale(1); } }
-  }
+  .active .story-photo img { animation: settle .85s ease-out; }
+  @keyframes settle { from { transform: scale(1.055); } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .slide, .slide.active { transition: none; }
 }
 .marketing-section { padding-block: 76px; scroll-margin-top: 12px; }
 .marketing-intro { margin-bottom: 25px; }
@@ -363,7 +366,7 @@ legend { font-size: 14px; font-weight: 800; padding: 0 5px; }
   .tagline { margin: 16px 0 22px; font-size: clamp(18px, 5vw, 26px); }
   .hero .btn { padding: 13px 18px; }
   .story-photo { min-height: 240px; }
-  .story .story-photo { grid-row: 2; }
+  .story .story-photo { grid-area: 2 / 1; }
   .story h2 { margin: 14px 0; }
   .scroll-hint { padding-bottom: 20px; }
   .marketing-section { padding-block: 45px; }
