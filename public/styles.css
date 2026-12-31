@@ -69,10 +69,16 @@ small { color: var(--muted); line-height: 1.5; }
 .site-header nav a:hover, .site-footer a:hover { color: #bdbdbd; }
 .site-actions { display: flex; justify-content: flex-end; gap: 9px; align-items: center; }
 .landing .btn { border-radius: 9px; }
-.landing { position: relative; height: 100dvh; overflow: clip; }
+.landing { display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100dvh; overflow: clip; }
+.slide-stage { position: relative; overflow: clip; }
 .slide { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: none;
-  opacity: 0; visibility: hidden; transition: opacity .32s ease, visibility 0s .32s; }
-.slide.active { opacity: 1; visibility: visible; transition: opacity .44s ease .14s; }
+  visibility: hidden; transform: translateY(100%); }
+.slide.before { transform: translateY(-100%); }
+.slide.active { visibility: visible; transform: translateY(0); }
+@media (prefers-reduced-motion: no-preference) {
+  .slide-stage.ready .slide { transition: transform .38s cubic-bezier(.22,.72,.24,1), visibility 0s .38s; }
+  .slide-stage.ready .slide.active { transition-delay: 0s; }
+}
 .opening, .last-slide { display: flex; flex-direction: column; }
 .last-slide { justify-content: safe center; }
 .opening > * { flex-shrink: 0; }
@@ -93,10 +99,8 @@ small { color: var(--muted); line-height: 1.5; }
   .active .story-photo img { animation: settle .85s ease-out; }
   @keyframes settle { from { transform: scale(1.055); } }
 }
-@media (prefers-reduced-motion: reduce) {
-  .slide, .slide.active { transition: none; }
-}
-.marketing-section { padding-block: 76px; scroll-margin-top: 12px; }
+
+.marketing-section { padding-block: clamp(24px, 6vh, 76px); scroll-margin-top: 12px; }
 .marketing-intro { margin-bottom: 25px; }
 .marketing-intro h2, .closing h2 { font-size: clamp(35px, 4.7vw, 62px); letter-spacing: -.071em; line-height: 1; margin: 10px 0 13px; }
 .marketing-intro > p:not(.eyebrow) { color: var(--muted); max-width: 540px; }
@@ -358,7 +362,7 @@ legend { font-size: 14px; font-weight: 800; padding: 0 5px; }
   .hero h1 { font-size: min(15vw, 90px); }
   .tagline { margin: 16px 0 22px; font-size: clamp(18px, 5vw, 26px); }
   .hero .btn { padding: 13px 18px; }
-  .story-photo { min-height: 240px; }
+  .story-photo { min-height: clamp(140px, 26dvh, 240px); }
   .story .story-photo { grid-area: 2 / 1; }
   .story h2 { margin: 14px 0; }
   .scroll-hint { padding-bottom: 20px; }
@@ -446,7 +450,7 @@ legend { font-size: 14px; font-weight: 800; padding: 0 5px; }
 #demo { width: 100%; scroll-margin: 0; }
 .gate-world {
   position: relative; isolation: isolate; display: grid; place-items: center;
-  min-height: 100vh; min-height: 100dvh; overflow: hidden;
+  min-height: 100%; overflow: hidden;
   background: linear-gradient(90deg, #030303, #252525 49.8%, #777 50%, #252525 50.2%, #030303);
 }
 .gate-world canvas {

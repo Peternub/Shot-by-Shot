@@ -22,9 +22,10 @@ export function landing() {
   const header = `<header class="site-header frame">${brand('#top')}<nav aria-label="Навигация по странице"><a href="#demo">Демо</a><a href="#prices">Тарифы</a><a href="#faq">Вопросы</a></nav>
         <div class="site-actions">${authenticated ? nav('Кабинет', '#/overview', 'text-btn') : button('Войти', 'login', { variant: 'text-btn' })}</div>
       </header>`;
-  return `<main class="landing">
+  return `<div class="landing">
+    ${header}
+    <main class="slide-stage">
     <div id="top" class="slide opening">
-      ${header}
       <section class="hero frame">
         <div class="story-copy">
           <h1>Shot <em>by</em> Shot</h1>
@@ -36,7 +37,6 @@ export function landing() {
       <a class="scroll-hint frame" href="#story">${icon('arrow-down')} Как это работает</a>
     </div>
     <div id="story" class="slide opening">
-      ${header}
       <section class="story frame">
         <div class="story-photo"><img src="/media/barber.webp" alt="Мастер за работой в барбершопе"></div>
         <div class="story-copy">
@@ -66,5 +66,6 @@ export function landing() {
       <section class="frame closing"><div><h2>Снимите первый ролик</h2><p>Выберите, что хотите показать клиентам. Сценарий и монтаж возьмёт на себя продюсер.</p></div>${cta('Попробовать бесплатно')}</section>
       <footer class="frame site-footer">${brand('#top')}<span>ИИ-продюсер для малого бизнеса</span><a href="#top">Наверх ${icon('arrow-up')}</a></footer>
     </div>
-  </main>`;
+    </main>
+  </div>`;
 }

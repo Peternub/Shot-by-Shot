@@ -6,7 +6,7 @@ export function mountSlides(deck) {
   let touch;
   let lastWheel = 0;
   let delta = 0;
-  let consumed = false;
+  let switchedAt = -Infinity;
 
   function show(next) {
     if (!slides[next] || index === next) return;
@@ -14,10 +14,11 @@ export function mountSlides(deck) {
     index = next;
     slides.forEach((slide, i) => {
       slide.inert = i !== index;
+      slide.classList.toggle('before', i < index);
       slide.classList.toggle('active', i === index);
     });
     const current = slides[index];
-    current.scrollTop = previous > index && index !== 0 ? current.scrollHeight : 0;
+    current.scrollTop = previous === index + 1 ? current.scrollHeight : 0;
     current.tabIndex = -1;
     if (previous !== -1) current.focus({ preventScroll: true });
   }
@@ -42,19 +43,31 @@ export function mountSlides(deck) {
     if (event.ctrlKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
     const now = performance.now();
     const direction = Math.sign(event.deltaY);
-    if (now - lastWheel > 170 || Math.sign(delta) !== direction) {
-      consumed = false;
-      delta = 0;
-    }
+    const gap = now - lastWheel;
+    const reversed = Math.sign(delta) !== direction;
     lastWheel = now;
-    delta += event.deltaY * (event.deltaMode ? 16 : 1);
-    if (!consumed && !atEdge(direction)) {
-      delta = direction;
+    const amount = event.deltaY * (event.deltaMode ? 16 : 1);
+    // Инерция тачпада не должна продлевать блокировку до конца жеста.
+    if (!reversed && gap < 190 && (now - switchedAt < 380 || (now - switchedAt < 700 && Math.abs(amount) < 4))) {
+      event.preventDefault();
+      return;
+    }
+    if (reversed || gap >= 190) {
+      delta = 0;
+      switchedAt = -Infinity;
+    }
+    delta += amount;
+    if (!atEdge(direction)) {
+      if (!slides[index].contains(event.target)) {
+        event.preventDefault();
+        slides[index].scrollBy(0, amount);
+      }
       return;
     }
     event.preventDefault();
-    if (consumed || Math.abs(delta) < 8) return;
-    consumed = true;
+    if (Math.abs(delta) < 4) return;
+    switchedAt = now;
+    delta = direction;
     move(direction);
   }, { passive: false });
 
@@ -85,5 +98,6 @@ export function mountSlides(deck) {
   }, { signal });
 
   sync();
+  requestAnimationFrame(() => deck.querySelector('.slide-stage').classList.add('ready'));
   return { sync, destroy: () => controller.abort() };
 }
