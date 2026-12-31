@@ -120,29 +120,35 @@ function edit(project) {
       ${project.job?.status === 'failed' ? `<div class="notice notice-warm" role="alert">${e(project.job.error)}</div>` : ''}
       ${busy ? `<div class="render-status"><strong>${project.job.status === 'queued' ? 'В очереди' : 'Собираем ролик'}</strong>
         <progress max="100" value="${project.job.progress}" aria-label="Прогресс монтажа"></progress><p>Вкладку можно закрыть.</p></div>` :
-        button(project.job?.status === 'failed' ? 'Повторить монтаж' : project.exports.length ? 'Собрать новую версию' : 'Собрать ролик',
+        button(project.job?.status === 'failed' ? 'Повторить монтаж' : project.exports.length ? 'Предпросмотр новой версии' : 'Собрать ролик',
           'render', { variant: 'primary', symbol: 'clapperboard' })}
       </section></div>`;
 }
 
 function exportsView(project) {
-  if (!project.exports.length) return empty('download', 'Здесь появятся MP4, обложка и субтитры.',
+  if (!project.exports.length && !project.preview) return empty('download', 'Здесь появятся MP4, обложка и субтитры.',
     nav('К монтажу', projectHref(project.id) + '/edit', 'primary'));
-  const selected = project.exports.find((row) => row.id === store.activeVersion) ?? project.exports.at(-1);
-  const purge = addDays(project.exports.at(-1).createdAt.slice(0, 10), 7);
+  const allVersions = [...project.exports, ...(project.preview ? [project.preview] : [])];
+  const selected = allVersions.find((row) => row.id === store.activeVersion) ?? allVersions.at(-1);
+  const isPreview = selected.id === project.preview?.id;
+  const purge = project.exports.length ? addDays(project.exports.at(-1).createdAt.slice(0, 10), 7) : null;
   return `<div class="editor-two export-grid"><section class="card section-card"><div class="export-preview">
-      <video id="export-preview" data-version="${selected.id}" controls playsinline preload="metadata" aria-label="Предпросмотр ролика"></video></div></section>
-    <section class="card section-card"><div class="section-title"><div><h2>Готовый ролик</h2><p>1080 × 1920 · H.264 / AAC · ${selected.duration} сек</p></div>${pill('Готово', 'green')}</div>
-      ${select('Версия', 'export-version', project.exports.map((entry, i) => [entry.id, 'Версия ' + (i + 1) + ' · ' + shortDate(entry.createdAt)]), selected.id)}
-      <div class="file-actions">
+      <video id="export-preview" data-version="${selected.id}" data-type="${isPreview ? 'preview' : 'video'}" controls playsinline preload="metadata" ${isPreview ? 'controlslist="nodownload"' : ''} aria-label="Предпросмотр ролика"></video></div></section>
+    <section class="card section-card"><div class="section-title"><div><h2>${isPreview ? 'Предпросмотр' : 'Готовый ролик'}</h2><p>${isPreview ? 'Черновой просмотр · ' : '1080 × 1920 · H.264 / AAC · '}${selected.duration} сек</p></div>
+      ${pill(isPreview ? 'Проверьте перед экспортом' : 'Готово', isPreview ? 'warm' : 'green')}</div>
+      ${select('Версия', 'export-version', allVersions.map((entry, i) => [entry.id,
+        entry.id === project.preview?.id ? 'Предпросмотр' : 'Версия ' + (i + 1) + ' · ' + shortDate(entry.createdAt)]), selected.id)}
+      ${isPreview ? `<p class="muted">Перед скачиванием можно вернуться к монтажу и изменить ролик. Скачивание в 1080 × 1920 использует один монтаж.</p>
+      <div class="file-actions">${button('Экспортировать и скачать MP4', 'confirm-export', { value: selected.id, symbol: 'download', variant: 'primary' })}
+        ${nav('Вернуться к правкам', projectHref(project.id) + '/edit')}</div>` : `<div class="file-actions">
         ${[['Скачать MP4', 'video', 'primary'], ['Обложка JPEG', 'cover', 'secondary'], ['Субтитры SRT', 'subtitles', 'secondary'], ['Подпись TXT', 'caption', 'secondary']]
           .map(([label, type, variant]) => button(label, 'download-file', { value: selected.id + ':' + type, symbol: 'download', variant })).join('')}
         ${button('Копировать подпись', 'copy-caption', { value: project.id, symbol: 'copy' })}
         ${button('Добавить публикацию', 'publication', { value: project.id, symbol: 'plus' })}
-      </div>
+      </div>`}
       ${selected.fragments.some((row) => row.warnings?.length) ? `<ul class="clean-list export-warnings">${selected.fragments.map((row, i) =>
         row.warnings?.length ? `<li>${icon('triangle-alert')} Сцена ${i + 1}: ${e(row.warnings.join(', '))}</li>` : '').join('')}</ul>` : ''}
-      <p class="muted">${project.sourcesRemoved ? 'Исходники удалены по сроку хранения.' : 'Исходники хранятся до ' + shortDate(purge) + '. Готовый файл доступен после этой даты.'}</p>
+      <p class="muted">${project.sourcesRemoved ? 'Исходники удалены по сроку хранения.' : purge ? 'Исходники хранятся до ' + shortDate(purge) + '. Готовый файл доступен после этой даты.' : 'Срок хранения исходников отсчитывается с первого экспорта.'}</p>
     </section></div>`;
 }
 
@@ -170,5 +176,6 @@ export function sceneFields(scene) {
     ${field('Начало фрагмента, сек', 'start', scene.start, { type: 'number', extra: 'min="0" max="120" step="0.1"' })}
     ${field('Ракурс', 'angle', scene.angle)}${field('Действие', 'action', scene.action)}</div>
     ${textarea('Реплика', 'line', scene.line, false, 2)}${textarea('Титр', 'subtitle', scene.subtitle, false, 2)}
-    <div class="check-row">${check('Закрепить сцену', 'locked', scene.locked)}${check('Требуется звук реплики', 'speech', scene.speech)}</div>`;
+    <div class="check-row">${check('Закрепить сцену', 'locked', scene.locked)}${check('Требуется звук реплики', 'speech', scene.speech)}
+    ${check('Подобрать начало реплики автоматически', 'autoSpeech', scene.autoSpeech !== false)}</div>`;
 }

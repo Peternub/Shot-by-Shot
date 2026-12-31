@@ -21,14 +21,14 @@ export async function videoTool(args, options = {}) {
 
 export async function probe(path) {
   const { stdout } = await execute(process.env.FFPROBE_PATH || 'ffprobe', [
-    '-v', 'error', '-protocol_whitelist', 'file,pipe', '-show_streams', '-show_format', '-of', 'json', basename(path)
+    '-v', 'error', '-protocol_whitelist', 'file,pipe', '-show_streams', '-show_format', '-of', 'json', '-i', './' + basename(path)
   ], { windowsHide: true, timeout: 12000, cwd: dirname(path) });
   return JSON.parse(stdout);
 }
 
 export async function inspectVisual(path, middle) {
   const frame = await videoTool([
-    '-ss', String(middle), '-protocol_whitelist', 'file,pipe', '-i', basename(path),
+    '-ss', String(middle), '-protocol_whitelist', 'file,pipe', '-i', './' + basename(path),
     '-map', '0:v:0', '-vf', 'scale=64:64,format=gray', '-frames:v', '1', '-f', 'rawvideo', 'pipe:1'
   ], { encoding: 'buffer', timeout: 15000, cwd: dirname(path) });
   if (frame.length < 4096) throw new Error('Не удалось прочитать кадр.');

@@ -81,6 +81,12 @@ export function profileForm(initial) {
 function nextAction() {
   const data = store.data;
   const unfinished = data.projects.find((project) => project.status !== 'ready');
+  if (unfinished?.preview && unfinished.job?.status === 'ready') {
+    return {
+      title: unfinished.topic, text: 'Посмотрите ролик и внесите правки перед экспортом.',
+      action: nav('Открыть предпросмотр', projectHref(unfinished.id) + '/export', 'accent', 'arrow-up-right')
+    };
+  }
   if (unfinished) {
     const missing = unfinished.scenes.findIndex((scene) => !scene.assetId);
     return {

@@ -128,8 +128,10 @@ scripts.patch('/:project/scenes/:scene', (req, res) => commit(req, res, (project
         fail('Выберите подходящий дубль.');
       }
       scene[key] = asset.id;
+      if (key === 'assetId') scene.preferredTake = true;
     }
   }
+  if (body.autoSpeech !== undefined) scene.autoSpeech = body.autoSpeech === true;
   if (body.speech !== undefined) scene.speech = body.speech === true;
   if (body.direction) {
     const index = project.scenes.indexOf(scene);

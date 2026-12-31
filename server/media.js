@@ -5,9 +5,10 @@ import { extname, join } from 'node:path';
 import { Router } from 'express';
 import { db, updateWorkspace, workspace } from './db.js';
 import { clean, fail, find, integer, required } from './business.js';
-import { mediaComponent, ownerDir, projectDir, sourcePath, probe, inspectVisual, videoTool } from './ffmpeg.js';
+import { mediaComponent, ownerDir, projectDir, sourcePath, probe, inspectVisual } from './ffmpeg.js';
 import { stopRender } from './editing.js';
-import { modelAvailable, speechText } from './models.js';
+import { modelAvailable } from './models.js';
+import { transcriptFor } from './speech.js';
 
 export const media = Router();
 const signingKey = randomBytes(32);
@@ -193,11 +194,7 @@ media.post('/:project/uploads/:asset/transcribe', async (req, res) => {
   if (!asset.hasAudio || asset.status !== 'ready') fail('В файле нет доступной звуковой дорожки.');
   try {
     const original = sourcePath(projectDir(req.owner.id, project.id), asset);
-    const encoded = await videoTool([
-      '-protocol_whitelist', 'file,pipe', '-i', original, '-t', '120', '-vn',
-      '-ac', '1', '-ar', '16000', '-c:a', 'libmp3lame', '-b:a', '24k', '-f', 'mp3', 'pipe:1'
-    ], { encoding: 'buffer' });
-    const result = await speechText(new Blob([encoded], { type: 'audio/mpeg' }), 'voice.mp3');
+    const result = await transcriptFor(original);
     res.json(editProject(req, (current) => {
       const row = find(current.assets, asset.id, 'Файл');
       row.transcript = result;
@@ -220,6 +217,12 @@ function mediaFile(req) {
     const asset = find(project.assets, req.params.id, 'Файл');
     if (asset.status !== 'ready') fail('Файл недоступен.', 404);
     return { path: sourcePath(dir, asset), name: asset.name };
+  }
+  if (['preview', 'preview-cover'].includes(req.params.type)) {
+    if (project.preview?.id !== req.params.id) fail('Предпросмотр недоступен.', 404);
+    const cover = req.params.type === 'preview-cover';
+    const name = cover ? 'cover.jpg' : 'preview.mp4';
+    return { path: join(dir, mediaComponent(project.preview.id), name), name, type: cover ? 'image/jpeg' : 'video/mp4' };
   }
   const entry = find(project.exports, req.params.id, 'Версия');
   const file = exportFiles[req.params.type];

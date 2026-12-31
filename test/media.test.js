@@ -74,6 +74,9 @@ test('Возобновляемая загрузка и сборка одной 3
     const imagePath = join(temp, 'frame.png');
     await videoTool(['-f', 'lavfi', '-i', 'testsrc2=s=240x320:r=30', '-frames:v', '1', imagePath]);
     const image = readFileSync(imagePath);
+    const dashPath = join(temp, '-frame.png.part');
+    writeFileSync(dashPath, image);
+    assert.equal((await probe(dashPath)).streams[0].codec_name, 'png');
 
     async function upload(scene, key) {
       const file = { key, name: 'кадр.png', size: image.length, sceneId: scene.id, purpose: 'shot' };
@@ -106,9 +109,24 @@ test('Возобновляемая загрузка и сборка одной 3
     cookie = await login('another@example.com');
     await json(route + '/render', 'POST', {}, 404);
     cookie = original;
-    const first = await json(route + '/render', 'POST', {});
-    const repeat = await json(route + '/render', 'POST', {});
+    const first = await json(route + '/render', 'POST', { preview: true });
+    const repeat = await json(route + '/render', 'POST', { preview: true });
     assert.equal(first.data.projects[0].job.id, repeat.data.projects[0].job.id);
+    let preview;
+    for (let attempt = 0; attempt < 160; attempt++) {
+      const current = (await json('/cabinet/state')).data;
+      if (current.projects[0].job.status === 'failed') assert.fail(current.projects[0].job.error);
+      preview = current.projects[0].preview;
+      assert.equal(current.exportsUsed, 0);
+      if (preview) break;
+      await delay(500);
+    }
+    assert.ok(preview);
+    await json(route + '/files/' + preview.id + '/video/link', 'GET', undefined, 404);
+    await json(route + '/files/' + preview.id + '/preview/link');
+    await json(route + '/confirm-export/' + preview.id, 'POST', {});
+    const duplicate = await json(route + '/confirm-export/' + preview.id, 'POST', {});
+    assert.equal(duplicate.data.exportsUsed, 1);
     const ready = await waitForExport(1);
     const exported = ready.projects[0].exports[0];
     assert.equal(exported.fragments.length, 5);

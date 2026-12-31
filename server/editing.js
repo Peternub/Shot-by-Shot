@@ -6,6 +6,8 @@ import { Router } from 'express';
 import { db, updateWorkspace, workspace } from './db.js';
 import { fail, find } from './business.js';
 import { mediaComponent, projectDir, sourcePath, videoTool } from './ffmpeg.js';
+import { modelAvailable } from './models.js';
+import { transcriptFor, matchLine } from './speech.js';
 import { plans } from '../shared/domain.js';
 
 export const editing = Router();
@@ -35,27 +37,62 @@ function validateTimeline(project) {
     const asset = selected ?? order[0];
     if (!asset) fail(number + ': загрузите подходящий файл длительностью от ' + (scene.duration + scene.start) + ' с.');
     if (scene.speech && !asset.hasAudio && !audio) fail(number + ': загрузите отдельную озвучку или дубль со звуком.');
-    const words = (audio ?? asset).transcript?.words;
-    const phrase = firstWord(scene.line);
-    const spoken = words?.find((word) => firstWord(word.word) === phrase);
-    const automatic = spoken && !audio && scene.start === 0 && asset.duration - spoken.start >= scene.duration
-      ? Math.max(0, spoken.start - 0.14) : scene.start;
-    const warnings = [];
-    if (asset.dark) warnings.push('Тёмный кадр');
-    if (asset.blurry) warnings.push('Возможное размытие');
-    if (scene.speech && (!spoken || !words?.length)) warnings.push('Проверьте начало и полноту реплики');
-    if (audio && audio.duration < scene.duration - 0.1) warnings.push('Озвучка короче сцены');
-    return { ...scene, start: automatic, asset, audio: audio ?? null, warnings };
+    const alternatives = scene.preferredTake ? [] : order.filter((row) => row.id !== asset.id);
+    return prepareScene({ ...scene, asset, audio: audio ?? null, alternatives });
   });
 }
 
-function firstWord(text) {
-  return text.toLowerCase().match(/[\p{L}\d]+/u)?.[0] ?? '';
+function prepareScene(scene) {
+  const { asset, audio } = scene;
+  const matched = scene.speech ? matchLine(scene.line, (audio ?? asset).transcript) : null;
+  const start = alignedStart(scene.start, asset.duration, scene.duration, audio ? null : matched, scene.autoSpeech);
+  const audioStart = audio ? alignedStart(0, audio.duration, scene.duration, matched, scene.autoSpeech) : 0;
+  const warnings = [];
+  if (asset.dark) warnings.push('Тёмный кадр');
+  if (asset.blurry) warnings.push('Возможное размытие');
+  if (scene.speech && !matched?.full) warnings.push('Проверьте начало и полноту реплики');
+  if (audio && audio.duration < scene.duration - 0.1) warnings.push('Озвучка короче сцены');
+  return { ...scene, manualStart: scene.manualStart ?? scene.start, start, audioStart, warnings };
+}
+
+function alignedStart(start, length, duration, matched, automatic = true) {
+  if (!automatic || start > 0 || !Number.isFinite(matched?.start) || length - matched.start < duration - 0.12) return start;
+  return Math.max(0, matched.start - 0.14);
 }
 
 function score(asset, scene) {
-  const match = asset.transcript?.text?.toLowerCase().includes(firstWord(scene.line));
+  const match = matchLine(scene.line, asset.transcript)?.full;
   return (match ? 6 : 0) + (asset.hasAudio ? 2 : 0) - (asset.dark ? 1 : 0) - (asset.blurry ? 1 : 0);
+}
+
+async function prepareSpeech(scene, dir, permitted, signal) {
+  if (!scene.speech || scene.autoSpeech === false || !permitted || !modelAvailable) return scene;
+  const fill = async (asset) => {
+    if (!asset.hasAudio || asset.transcript?.text || signal.aborted) return asset;
+    try {
+      return { ...asset, transcript: await transcriptFor(sourcePath(dir, asset), signal) };
+    } catch {
+      return asset;
+    }
+  };
+  if (scene.audio) return prepareScene({ ...scene, start: scene.manualStart ?? scene.start, audio: await fill(scene.audio) });
+  const primary = await fill(scene.asset);
+  let selected = primary;
+  if (!matchLine(scene.line, primary.transcript)?.full) {
+    for (const alternate of (scene.alternatives ?? []).slice(0, 2)) {
+      const candidate = await fill(alternate);
+      if (score(candidate, scene) > score(selected, scene)) selected = candidate;
+      if (matchLine(scene.line, selected.transcript)?.full) break;
+    }
+  }
+  return prepareScene({ ...scene, start: scene.manualStart ?? scene.start, asset: selected });
+}
+
+function verifyExportQuota(state) {
+  const pending = state.projects.filter((row) =>
+    ['queued', 'running'].includes(row.job?.status) && !row.job.previewOnly).length;
+  const quota = Number(process.env.PILOT_EXPORT_LIMIT ?? plans[0].exports);
+  if (state.exportsUsed + pending >= quota) fail('Пробный монтаж использован. Готовые файлы доступны для скачивания.', 409);
 }
 
 editing.post('/:project/render', (req, res) => {
@@ -64,26 +101,42 @@ editing.post('/:project/render', (req, res) => {
     if (['queued', 'running'].includes(project.job?.status)) return state;
     const scenes = validateTimeline(project);
     const settings = {
-      scenes, style: project.style, titleStyle: project.titleStyle, title: project.topic,
+      scenes, aiConsent: state.profile?.aiConsent === true, style: project.style, titleStyle: project.titleStyle, title: project.topic,
       caption: project.caption, coverAt: project.coverAt ?? 0,
       music: project.assets.find((row) => row.id === project.musicId && row.status === 'ready') ?? null
     };
     const hash = createHash('sha256').update(JSON.stringify(settings)).digest('hex');
     const version = project.exports.find((row) => row.hash === hash);
     if (version) return state;
-    const pending = state.projects.filter((row) => ['queued', 'running'].includes(row.job?.status)).length;
-    const quota = Number(process.env.PILOT_EXPORT_LIMIT ?? plans[0].exports);
-    if (state.exportsUsed + pending >= quota) fail('Пробный монтаж использован. Готовые файлы доступны для скачивания.', 409);
+    const previewOnly = req.body?.preview === true;
+    if (project.preview?.hash === hash && previewOnly) return state;
+    verifyExportQuota(state);
     const previous = project.job?.status === 'failed' && project.job.hash === hash ? project.job : null;
     project.job = {
-      id: previous?.id ?? randomUUID(), hash, settings, status: 'queued',
-      progress: previous?.progress ?? 0, queuedAt: Date.now(), attempts: previous?.attempts ?? 0
+      id: previous?.id ?? randomUUID(), hash, settings, previewOnly, status: 'queued',
+      prepared: previous?.prepared ?? {}, progress: previous?.progress ?? 0, queuedAt: Date.now(), attempts: previous?.attempts ?? 0
     };
     project.status = 'edit';
     return state;
   });
   res.status(202).json(response);
   void work();
+});
+
+editing.post('/:project/confirm-export/:id', (req, res) => {
+  res.json(updateWorkspace(req.owner.id, (state) => {
+    const project = find(state.projects, req.params.project, 'Видео');
+    if (project.exports.some((entry) => entry.id === req.params.id)) return state;
+    if (['queued', 'running'].includes(project.job?.status)) fail('Дождитесь окончания монтажа.', 409);
+    const version = project.preview;
+    if (!version || version.id !== req.params.id) fail('Предпросмотр недоступен.', 404);
+    verifyExportQuota(state);
+    project.exports.push({ ...version, createdAt: new Date().toISOString() });
+    project.preview = null;
+    project.status = 'ready';
+    state.exportsUsed++;
+    return state;
+  }));
 });
 
 function stamp(seconds, ass = false) {
@@ -141,7 +194,7 @@ async function sceneFragment(dir, staging, scene, settings, index, cues, signal)
   const input = asset.kind === 'image' ? ['-loop', '1', '-framerate', '30'] : ['-ss', String(scene.start)];
   input.push(...inputFile(relative(staging, sourcePath(dir, asset))));
   const selectedAudio = scene.audio ? '1:a:0' : asset.hasAudio ? '0:a:0' : '1:a:0';
-  if (scene.audio) input.push(...inputFile(relative(staging, sourcePath(dir, scene.audio))));
+  if (scene.audio) input.push('-ss', String(scene.audioStart ?? 0), ...inputFile(relative(staging, sourcePath(dir, scene.audio))));
   else if (!asset.hasAudio) input.push('-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo');
   const dynamic = settings.style === 'dynamic';
   const filters = [
@@ -180,11 +233,22 @@ async function render(ownerId, projectId, job) {
   try {
     await mkdir(staging, { recursive: true });
     const combined = [];
+    const fragments = [];
     let offset = 0;
-    for (const [index, scene] of job.settings.scenes.entries()) {
+    for (const [index, source] of job.settings.scenes.entries()) {
+      if (signal.aborted) return;
+      const scene = job.prepared?.[index] ?? await prepareSpeech(source, dir, job.settings.aiConsent, signal);
+      if (scene !== source && !job.prepared?.[index] && !signal.aborted) {
+        const active = changeJob(ownerId, projectId, job.id, (project) => {
+          project.job.prepared ??= {};
+          project.job.prepared[index] = scene;
+        });
+        if (!active) return;
+      }
+      fragments.push(scene);
       const track = scene.audio ?? scene.asset;
       const cues = captions(scene.subtitle, scene.duration, scene.speech ? track.transcript?.words : [],
-        scene.audio ? 0 : scene.start);
+        scene.audio ? scene.audioStart ?? 0 : scene.start);
       combined.push(...cues.map((cue) => ({ ...cue, start: cue.start + offset, end: cue.end + offset })));
       offset += scene.duration;
       await sceneFragment(dir, staging, scene, job.settings, index, cues, signal);
@@ -222,26 +286,40 @@ async function render(ownerId, projectId, job) {
       writeFile(join(staging, 'captions.srt'), srt, 'utf8'),
       writeFile(join(staging, 'caption.txt'), job.settings.caption, 'utf8')
     ]);
+    if (job.previewOnly) {
+      await videoTool([
+        '-i', 'result.mp4', '-vf', 'scale=540:960', '-c:v', 'libx264', ...encoding,
+        '-c:a', 'copy', '-movflags', '+faststart', 'preview.mp4'
+      ], { cwd: staging, signal });
+    }
+    const version = {
+      id: job.id, hash: job.hash, title: job.settings.title,
+      createdAt: new Date().toISOString(), duration: offset,
+      fragments: fragments.map((scene) => ({
+        sceneId: scene.id, assetId: scene.asset.id, audioId: scene.audio?.id ?? null,
+        start: scene.start, duration: scene.duration, warnings: scene.warnings, line: scene.line,
+        subtitle: scene.subtitle
+      }))
+    };
+    let oldPreview;
     const active = changeJob(ownerId, projectId, job.id, (project, state) => {
-      if (!project.exports.some((entry) => entry.hash === job.hash)) {
-        project.exports.push({
-          id: job.id, hash: job.hash, title: job.settings.title,
-          createdAt: new Date().toISOString(), duration: offset,
-          fragments: job.settings.scenes.map((scene) => ({
-            sceneId: scene.id, assetId: scene.asset.id, audioId: scene.audio?.id ?? null,
-            start: scene.start, duration: scene.duration, warnings: scene.warnings, line: scene.line,
-            subtitle: scene.subtitle
-          }))
-        });
+      if (job.previewOnly) {
+        oldPreview = project.preview;
+        project.preview = version;
+      } else if (!project.exports.some((entry) => entry.hash === job.hash)) {
+        project.exports.push(version);
         state.exportsUsed++;
       }
       project.job = {
         id: job.id, hash: job.hash, status: 'ready', progress: 100,
         attempts: project.job.attempts, elapsedMs: Date.now() - project.job.startedAt
       };
-      project.status = 'ready';
+      project.status = job.previewOnly ? 'edit' : 'ready';
     });
     if (active) {
+      if (oldPreview && oldPreview.id !== job.id) {
+        await rm(join(dir, mediaComponent(oldPreview.id)), { recursive: true, force: true });
+      }
       await Promise.all([
         rm(join(staging, 'concat.txt'), { force: true }),
         rm(join(staging, 'cover.ass'), { force: true }),

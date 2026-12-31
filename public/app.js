@@ -44,10 +44,10 @@ function show() {
   const preview = document.querySelector('#export-preview');
   if (preview) {
     const project = store.project;
-    void fileLink(project, preview.dataset.version, 'video').then((url) => {
+    void fileLink(project, preview.dataset.version, preview.dataset.type).then((url) => {
       if (preview.isConnected) preview.src = url;
     }).catch((error) => toast(error.message, true));
-    void fileLink(project, preview.dataset.version, 'cover').then((url) => {
+    void fileLink(project, preview.dataset.version, preview.dataset.type === 'preview' ? 'preview-cover' : 'cover').then((url) => {
       if (preview.isConnected) preview.poster = url;
     }).catch(() => undefined);
   }
@@ -395,10 +395,17 @@ const actions = {
     const form = document.querySelector('#edit-form');
     if (form && !form.reportValidity()) return;
     if (form) await saveEdit(form, false);
-    const data = await change(projectPath('/render'));
+    const data = await change(projectPath('/render'), 'POST', { preview: true });
     const project = data.projects.find((item) => item.id === store.project);
     if (project?.job?.status === 'ready') navigate(projectHref(project.id) + '/export');
     else toast('Монтаж добавлен в очередь');
+  },
+  'confirm-export': async (id) => {
+    const project = store.project;
+    await change(projectPath('/confirm-export/' + id), 'POST', {}, false);
+    store.activeVersion = id;
+    show();
+    await fileAction(project, id, 'video', true);
   },
   'delete-project': () => confirm('Удалить проект', 'Доступ к роликам, исходникам и связанным публикациям будет закрыт.', 'confirm-delete-project', store.project),
   'confirm-delete-project': async (id) => { await change('/projects/' + id, 'DELETE', {}, false); dialog.close(); navigate('#/videos'); },
@@ -477,7 +484,7 @@ async function submitForm(form) {
     case 'task-form': await change('/strategy/' + body.plan + '/tasks/' + body.task, 'PATCH', body); break;
     case 'ideas-form': await change(projectPath('/ideas'), 'POST', body); return;
     case 'script-form': await change(projectPath('/script'), 'POST', { ...body, idea: store.idea }); return;
-    case 'scene-form': await change(projectPath('/scenes/' + body.id), 'PATCH', { ...body, locked: data.has('locked'), speech: data.has('speech') }); break;
+    case 'scene-form': await change(projectPath('/scenes/' + body.id), 'PATCH', { ...body, locked: data.has('locked'), speech: data.has('speech'), autoSpeech: data.has('autoSpeech') }); break;
     case 'edit-form': await saveEdit(form, true); toast('Правки сохранены'); return;
     case 'chat-form': await chatMessage(body.text); return;
     case 'delete-owner-form':
@@ -550,7 +557,7 @@ setInterval(async () => {
     store.data = data;
     if (before === 'running' || before === 'queued') {
       if (currentProject()?.job?.status === 'ready' && store.videoTab === 'edit' && !dialog.open) {
-        toast('Ролик готов');
+        toast('Предпросмотр готов');
         navigate(projectHref(store.project) + '/export');
       } else if (!dialog.open && !document.activeElement?.closest('form')) show();
     } else if (!dialog.open && !document.activeElement?.closest('form')) show();

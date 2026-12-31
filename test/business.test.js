@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { matchLine } from '../server/speech.js';
 import { makeStrategy } from '../server/business.js';
 import { progress, reportFor } from '../shared/domain.js';
 
@@ -36,4 +37,18 @@ test('Отчёт учитывает прирост счётчика, разны�
   assert.equal(progress(800, 1000, 860), 30);
   assert.equal(progress(800, 1000, 780), -10);
   assert.equal(progress(800, 1000, null), null);
+});
+
+test('Временные метки указывают на полную реплику после неудачного начала', () => {
+  const spoken = {
+    text: 'Как… Как это устроено?',
+    words: [
+      { word: 'Как', start: 0.1, end: 0.3 },
+      { word: 'Как', start: 1.1, end: 1.3 },
+      { word: 'это', start: 1.4, end: 1.7 },
+      { word: 'устроено?', start: 1.8, end: 2.4 }
+    ]
+  };
+  assert.deepEqual(matchLine('Как это устроено?', spoken), { full: true, start: 1.1, end: 2.4 });
+  assert.deepEqual(matchLine('Как это работает?', spoken), { full: false });
 });
