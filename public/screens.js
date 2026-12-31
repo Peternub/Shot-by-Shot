@@ -171,9 +171,9 @@ function chart(row) {
   const max = Math.max(...vals);
   const points = vals.map((value, i) => [20 + i * (460 / Math.max(1, vals.length - 1)), 135 - (value - min) / Math.max(1, max - min) * 112]);
   return `<div class="chart"><svg viewBox="0 0 500 155" role="img" aria-label="Динамика числа подписчиков">
-    <path d="M20 25H480M20 80H480M20 135H480" stroke="#deded4" stroke-dasharray="3 5"/>
-    <polyline fill="none" stroke="#547250" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${points.map((point) => point.join(',')).join(' ')}"/>
-    ${points.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="5" fill="#35523c"><title>${shortDate(row.points[i].date)}: ${nf(vals[i])}</title></circle>`).join('')}
+    <path d="M20 25H480M20 80H480M20 135H480" stroke="#333333" stroke-dasharray="3 5"/>
+    <polyline fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${points.map((point) => point.join(',')).join(' ')}"/>
+    ${points.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="5" fill="#cccccc"><title>${shortDate(row.points[i].date)}: ${nf(vals[i])}</title></circle>`).join('')}
     </svg><div class="flex between muted"><span>${shortDate(row.points[0].date)}</span><span>${shortDate(row.points.at(-1).date)}</span></div></div>`;
 }
 

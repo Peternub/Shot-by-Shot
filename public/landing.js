@@ -32,13 +32,10 @@ export function landing() {
           <p class="hero-foot">${icon('check')} Один монтаж в подарок · без привязки карты</p>
         </div>
         <div class="hero-visual">
-          <div class="hero-rings" aria-hidden="true"></div>
           <div class="visual-caption"><span></span> ВИДЕО ДЛЯ СОЦСЕТЕЙ</div>
           <div class="hero-phone"><img src="/media/coffee.webp" alt="Бариста наливает молоко в чашку" fetchpriority="high"><div class="phone-shade"></div>
             <div class="phone-top"><span></span> 30 СЕК</div><div class="phone-caption">Латте или<br>капучино?</div>
           </div>
-          <div class="float-frame"><div class="float-icon">${icon('clapperboard')}</div><div><strong>Сценарий готов</strong><small>5 сцен для съёмки</small></div></div>
-          <div class="float-export"><div class="float-icon">${icon('check')}</div><div><strong>Монтаж завершён</strong><small>MP4 · 1080 × 1920</small></div></div>
         </div>
       </section>
       <section class="process-strip frame" aria-label="Этапы работы">
