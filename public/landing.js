@@ -42,10 +42,7 @@ export function landing() {
         ${[['lightbulb', 'Идея и сценарий'], ['camera', 'Съёмка по кадрам'], ['clapperboard', 'Автоматический монтаж'], ['chart-no-axes-combined', 'Отчёт по публикациям']].map(([symbol, title]) =>
           `<div>${icon(symbol)}<span>${title}</span></div>`).join('')}
       </section>
-      <section id="demo" class="frame marketing-section">
-        <div class="marketing-intro"><p class="eyebrow">Демо</p><h2>Путь от сценария<br>до публикации</h2><p>Выберите нишу и пройдите три этапа создания ролика.</p></div>
-        <div id="demo-panel">${demoPanel()}</div>
-      </section>
+      <section id="demo" aria-label="Демонстрация создания ролика">${demoPanel()}</section>
       <section id="prices" class="price-section"><div class="frame marketing-section">
         <div class="marketing-intro"><p class="eyebrow">Тарифы</p><h2>Начните с одного ролика</h2><p>В пилоте можно подготовить сценарий, смонтировать и скачать видео бесплатно.</p></div>
         ${pricing()}

@@ -35,6 +35,7 @@ function show() {
   if (!store.owner || !privateRoute) {
     root.innerHTML = landing();
     void mountDemo();
+    if (location.hash === '#demo') document.querySelector('#demo').scrollIntoView({ behavior: 'instant' });
     return;
   }
   root.querySelector(".gate-world")?.remove();

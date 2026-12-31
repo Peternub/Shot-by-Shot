@@ -2,7 +2,7 @@ import { dateInZone, plans } from '/shared/domain.js';
 
 export const store = {
   owner: null, data: null, section: 'overview', project: null, chat: null,
-  demo: 0, auth: { step: 'email', email: '', desiredPlan: 'pilot', niche: 'Кофейня' },
+  auth: { step: 'email', email: '', desiredPlan: 'pilot', niche: 'Кофейня' },
   period: 'week', calendarDate: null, reportDate: null,
   videoTab: 'script', activeVersion: null, idea: 0, menu: false, pendingUploads: new Map()
 };
