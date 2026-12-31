@@ -1,4 +1,5 @@
 import express from 'express';
+import { cabinet } from './cabinet.js';
 import { auth, sameOrigin } from './auth.js';
 import { appUrl, localMode, port } from './config.js';
 
@@ -9,11 +10,12 @@ app.use('/api', (req, res, next) => {
   next();
 }, sameOrigin, express.json({ limit: '128kb' }));
 app.use('/api/auth', auth);
+app.use('/api/cabinet', cabinet);
 app.get('/api/health', (req, res) => res.json({ ok: true }));
 app.use((error, req, res, next) => {
   if (res.headersSent) return next(error);
-  const status = error.status >= 400 && error.status < 500 ? error.status : 500;
-  res.status(status).json({ error: status === 500 ? 'Не удалось обработать запрос.' : 'Проверьте данные запроса.' });
+  const status = error.status >= 400 && (error.status < 500 || error.publicMessage) ? error.status : 500;
+  res.status(status).json({ error: status === 500 ? 'Не удалось обработать запрос.' : (error.publicMessage ?? 'Проверьте данные запроса.') });
 });
 
 app.listen(port, localMode ? '127.0.0.1' : '0.0.0.0', () => {
