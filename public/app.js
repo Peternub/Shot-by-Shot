@@ -2,7 +2,7 @@ import { addDays, metrics, platforms, sections } from '/shared/domain.js';
 import { mountSlides } from './slides.js';
 import { landing } from './landing.js';
 import { demoActions, demoNiche, mountDemo } from './demo.js';
-import { goalsScreen, overview, planScreen, producerScreen, profileForm, settings, shell } from './screens.js';
+import { goalsScreen, overview, planScreen, producerScreen, onboarding, settings, shell } from './screens.js';
 import { sceneFields, videoProject, videos } from './videos.js';
 import {
   activeAccounts, api, button, cabinet, currentProject, e, field, icon, projectHref,
@@ -45,7 +45,7 @@ function show() {
   root.querySelector(".gate-world")?.remove();
   void mountDemo();
   if (!store.data.profile) {
-    root.innerHTML = profileForm(true);
+    root.innerHTML = onboarding();
     return;
   }
   const screen = store.section === 'videos' && store.project ? videoProject(currentProject()) : screens[store.section]();
@@ -334,9 +334,7 @@ function questionStep(form, direction) {
   form.querySelector('#question-count').textContent = 'Шаг ' + (next + 1) + ' из ' + groups.length;
   form.querySelector('[data-action="previous-question"]').hidden = next === 0;
   form.querySelector('[type="submit"] span').textContent = next === groups.length - 1 ? 'Открыть обзор' : 'Далее';
-  const legend = groups[next].querySelector('legend');
-  legend.tabIndex = -1;
-  legend.focus({ preventScroll: true });
+  groups[next].elements[0].focus({ preventScroll: true });
   form.scrollIntoView({ block: 'nearest', behavior: 'instant' });
   return false;
 }
@@ -494,8 +492,11 @@ async function submitForm(form) {
       const firstProfile = !store.data.profile;
       if (firstProfile && !questionStep(form, 1)) return;
       await change('/profile', 'PUT', {
-        ...body, days: data.getAll('days'), platforms: data.getAll('platforms'),
-        noFace: data.has('noFace'), aiConsent: data.has('aiConsent'), reminders: data.has('reminders'),
+        ...body,
+        ...(firstProfile ? {
+          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, days: [0, 2, 4], frequency: 3, minutes: 45
+        } : { days: data.getAll('days') }),
+        noFace: data.has('noFace'), aiConsent: data.has('aiConsent'), reminders: firstProfile || data.has('reminders'),
         desiredPlan: store.data.profile?.desiredPlan ?? store.auth.desiredPlan
       });
       if (firstProfile) window.scrollTo({ top: 0, behavior: 'instant' });

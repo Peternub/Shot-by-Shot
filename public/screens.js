@@ -17,7 +17,7 @@ export const headings = {
 export function shell(content) {
   const section = store.section;
   const [title, description] = headings[section] ?? headings.overview;
-  const ownerName = store.data.profile.name;
+  const ownerName = store.data.profile.name || store.data.profile.business;
   return `<div class="workspace">
       <aside class="sidebar ${store.menu ? 'open' : ''}">
         <div class="sidebar-brand">${brand('#/overview')}<button class="icon-btn close-mobile" data-action="menu" aria-label="Закрыть меню">${icon('x')}</button></div>
@@ -42,48 +42,62 @@ export function shell(content) {
 
 const timezones = ['Europe/Moscow', 'Europe/Kaliningrad', 'Europe/Samara', 'Asia/Yekaterinburg', 'Asia/Omsk', 'Asia/Novosibirsk', 'Asia/Krasnoyarsk', 'Asia/Irkutsk', 'Asia/Yakutsk', 'Asia/Vladivostok', 'Asia/Magadan', 'Asia/Kamchatka', 'Asia/Almaty', 'Europe/Minsk', 'Europe/Berlin', 'UTC'];
 
-export function profileForm(initial) {
-  const p = store.data.profile ?? { niche: store.auth.niche, frequency: 3, minutes: 45, timezone: 'Europe/Moscow', days: [0, 2, 4], reminders: true };
+export function onboarding() {
+  const questions = [
+    ['Как называется ваш бизнес?', 'business', 'Например, кофейня «Зерно»'],
+    ['В какой сфере вы работаете?', 'niche'],
+    ['Что вы предлагаете клиентам?', 'services', 'Например, кофе и свежая выпечка'],
+    ['Кто ваши клиенты?', 'audience', 'Например, жители района и сотрудники соседних офисов']
+  ];
+  return `<main class="onboarding"><header>${brand('/')}${button('Выйти', 'logout', { variant: 'text-btn', symbol: 'log-out' })}</header>
+    <form id="profile-form" class="form-stack" data-onboarding novalidate>
+      <div class="flex between"><strong id="question-count">Шаг 1 из ${questions.length}</strong><progress max="${questions.length}" value="1" aria-label="Заполнение анкеты"></progress></div>
+      ${questions.map(([question, name, example], i) => `<fieldset ${i ? 'hidden' : ''}>
+        <legend id="label-${name}">${question}</legend>
+        ${name === 'niche'
+          ? `<select name="niche" aria-labelledby="label-niche" required><option value="">Выберите сферу</option>${niches.map(niche => `<option>${e(niche)}</option>`).join('')}</select>`
+          : `<input name="${name}" aria-labelledby="label-${name}" placeholder="${e(example)}" maxlength="${name === 'business' ? 120 : 1000}" required>`}
+      </fieldset>`).join('')}
+      <div class="form-actions">
+        <button type="button" class="btn secondary" data-action="previous-question" hidden>Назад</button>
+        ${submit('Далее')}
+      </div>
+    </form></main>`;
+}
+
+function profileForm() {
+  const p = store.data.profile;
   const timeOptions = [...new Set([p.timezone, ...timezones])];
-  const body = `<form id="profile-form" class="form-stack" ${initial ? 'data-onboarding novalidate' : ''}>
-    ${initial ? '<div class="flex between"><strong id="question-count">Шаг 1 из 4</strong><progress max="4" value="1" aria-label="Заполнение анкеты"></progress></div>' : ''}
+  return `<form id="profile-form" class="form-stack">
     <fieldset><legend>Как вас зовут и чем вы занимаетесь?</legend><div class="form-grid">
-      ${field('Ваше имя', 'name', p.name, { placeholder: 'Анна' })}
+      ${field('Ваше имя', 'name', p.name, { placeholder: 'Анна', required: false })}
       ${field('Название бизнеса', 'business', p.business, { placeholder: 'Кофейня «Зерно»' })}
       ${select('Ниша', 'niche', niches, p.niche)}
-      ${field('Город', 'city', p.city, { placeholder: 'Москва' })}
+      ${field('Город', 'city', p.city, { placeholder: 'Москва', required: false })}
     </div></fieldset>
-    <fieldset ${initial ? 'hidden' : ''}><legend>Что вы предлагаете клиентам?</legend><div class="form-grid">
+    <fieldset><legend>Что вы предлагаете клиентам?</legend><div class="form-grid">
       ${textarea('Услуги или продукты', 'services', p.services)}
       ${textarea('Цены, если хотите их использовать', 'prices', p.prices, false)}
       ${textarea('Кто ваши клиенты', 'audience', p.audience)}
-      ${textarea('Почему выбирают вас', 'advantage', p.advantage)}
-      ${field('Как записаться или сделать заказ', 'booking', p.booking, { placeholder: 'Напишите в сообщения сообщества' })}
+      ${textarea('Почему выбирают вас', 'advantage', p.advantage, false)}
+      ${field('Как записаться или сделать заказ', 'booking', p.booking, { placeholder: 'Напишите в сообщения сообщества', required: false })}
     </div></fieldset>
-    <fieldset ${initial ? 'hidden' : ''}><legend>Как должны выглядеть ваши ролики?</legend><div class="form-grid">
+    <fieldset><legend>Как должны выглядеть ваши ролики?</legend><div class="form-grid">
       ${field('Фирменные цвета', 'colors', p.colors, { placeholder: 'Оливковый и кремовый', required: false })}
       ${textarea('Ссылки на фото, логотип и примеры работ', 'references', p.references, false, 2)}
       ${select('Тон', 'tone', ['Дружелюбный', 'Спокойный', 'Деловой', 'Энергичный'], p.tone)}
     </div><div class="check-stack">${check('Снимать без лица', 'noFace', p.noFace)}</div></fieldset>
-    <fieldset ${initial ? 'hidden' : ''}><legend>Когда и где будете публиковать видео?</legend><div class="form-grid">
+    <fieldset><legend>Когда и где будете публиковать видео?</legend><div class="form-grid">
       ${select('Часовой пояс', 'timezone', timeOptions, p.timezone)}
       ${field('Публикаций в неделю', 'frequency', p.frequency, { type: 'number', extra: 'min="1" max="7"' })}
       ${field('Минут за один день съёмки', 'minutes', p.minutes, { type: 'number', extra: 'min="10" max="480"' })}
     </div><p class="form-label">Дни съёмки</p><div class="check-row">${weekdays.map((day, i) => check(day, 'days', p.days.includes(i), i)).join('')}</div>
-    ${initial ? `<p class="form-label">Площадки</p><div class="check-row">${platforms.map((platform) => check(platform, 'platforms', false, platform)).join('')}</div>` : ''}
     <div class="check-stack">${check('Показывать напоминания в кабинете', 'reminders', p.reminders)}
       ${check('Разрешить отправку данных и выбранных записей в настроенную ИИ-модель', 'aiConsent', p.aiConsent)}</div></fieldset>
     <div class="form-actions">
-      ${initial ? '<button type="button" class="btn secondary" data-action="previous-question" hidden>Назад</button>' : ''}
-      ${submit(initial ? 'Далее' : 'Сохранить настройки')}
+      ${submit('Сохранить настройки')}
     </div>
   </form>`;
-  if (!initial) return body;
-  return `<main class="onboarding"><header>${brand('/')}${button('Выйти', 'logout', { variant: 'text-btn', symbol: 'log-out' })}</header>
-    <div class="onboard-grid"><div class="onboard-copy"><p class="eyebrow label-line"><span></span> Знакомство с бизнесом</p><h1>Что будем <br><em>снимать?</em></h1>
-      <p>Пара деталей о вашей работе поможет составить первый план публикаций.</p>
-      <div class="onboard-plan">${icon('gift')}<div><strong>Пробный монтаж включён</strong><small>Вертикальный MP4 и титры</small></div></div>
-    </div><div class="card onboard-form">${body}</div></div></main>`;
 }
 
 function nextAction() {
@@ -277,7 +291,7 @@ export function goalsScreen() {
 
 export function settings() {
   const state = store.data;
-  return `<section class="card section-card"><div class="section-title"><div><h2>Профиль и бизнес</h2></div>${pill(store.owner.email)}</div>${profileForm(false)}</section>
+  return `<section class="card section-card"><div class="section-title"><div><h2>Профиль и бизнес</h2></div>${pill(store.owner.email)}</div>${profileForm()}</section>
     <section class="card section-card"><div class="section-title"><div><h2>Аккаунты площадок</h2></div>${button('Добавить аккаунт', 'account', { symbol: 'plus' })}</div>
     ${state.accounts.map((row) => `<div class="measurement"><div><strong>${e(row.platform)}</strong><small>${e(row.name)}</small></div>
       ${row.archived ? pill('Архив') : button('Убрать', 'archive-account', { value: row.id })}</div>`).join('') ||

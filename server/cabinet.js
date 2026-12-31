@@ -26,11 +26,11 @@ function profileFrom(body) {
   const days = Array.isArray(body.days) ? [...new Set(body.days.map((day) => integer(day, 'День съёмки', 0, 6)))] : [];
   if (!days.length) fail('Выберите хотя бы один день съёмки.');
   return {
-    name: required(body.name, 'Имя', 80), business: required(body.business, 'Название бизнеса', 120),
-    niche: required(body.niche, 'Ниша', 100), city: required(body.city, 'Город', 100),
+    name: clean(body.name, 80), business: required(body.business, 'Название бизнеса', 120),
+    niche: required(body.niche, 'Ниша', 100), city: clean(body.city, 100),
     services: required(body.services, 'Услуги', 1000), prices: clean(body.prices, 1000),
-    audience: required(body.audience, 'Аудитория', 1000), advantage: required(body.advantage, 'Почему выбирают вас', 1000),
-    booking: required(body.booking, 'Как записаться', 500), tone: clean(body.tone, 80) || 'Дружелюбный',
+    audience: required(body.audience, 'Аудитория', 1000), advantage: clean(body.advantage, 1000),
+    booking: clean(body.booking, 500) || 'Напишите нам, чтобы узнать подробности.', tone: clean(body.tone, 80) || 'Дружелюбный',
     frequency: integer(body.frequency, 'Публикаций в неделю', 1, 7),
     minutes: integer(body.minutes, 'Минут на съёмку', 10, 480), timezone, days,
     aiConsent: body.aiConsent === true, noFace: body.noFace === true, reminders: body.reminders !== false,
