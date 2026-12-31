@@ -45,34 +45,42 @@ const timezones = ['Europe/Moscow', 'Europe/Kaliningrad', 'Europe/Samara', 'Asia
 export function profileForm(initial) {
   const p = store.data.profile ?? { niche: store.auth.niche, frequency: 3, minutes: 45, timezone: 'Europe/Moscow', days: [0, 2, 4], reminders: true };
   const timeOptions = [...new Set([p.timezone, ...timezones])];
-  const body = `<form id="profile-form" class="form-stack">
-    <fieldset><legend>Бизнес</legend><div class="form-grid">
+  const body = `<form id="profile-form" class="form-stack" ${initial ? 'data-onboarding novalidate' : ''}>
+    ${initial ? '<div class="flex between"><strong id="question-count">Шаг 1 из 4</strong><progress max="4" value="1" aria-label="Заполнение анкеты"></progress></div>' : ''}
+    <fieldset><legend>Как вас зовут и чем вы занимаетесь?</legend><div class="form-grid">
       ${field('Ваше имя', 'name', p.name, { placeholder: 'Анна' })}
       ${field('Название бизнеса', 'business', p.business, { placeholder: 'Кофейня «Зерно»' })}
       ${select('Ниша', 'niche', niches, p.niche)}
       ${field('Город', 'city', p.city, { placeholder: 'Москва' })}
+    </div></fieldset>
+    <fieldset ${initial ? 'hidden' : ''}><legend>Что вы предлагаете клиентам?</legend><div class="form-grid">
       ${textarea('Услуги или продукты', 'services', p.services)}
       ${textarea('Цены, если хотите их использовать', 'prices', p.prices, false)}
       ${textarea('Кто ваши клиенты', 'audience', p.audience)}
       ${textarea('Почему выбирают вас', 'advantage', p.advantage)}
       ${field('Как записаться или сделать заказ', 'booking', p.booking, { placeholder: 'Напишите в сообщения сообщества' })}
+    </div></fieldset>
+    <fieldset ${initial ? 'hidden' : ''}><legend>Как должны выглядеть ваши ролики?</legend><div class="form-grid">
       ${field('Фирменные цвета', 'colors', p.colors, { placeholder: 'Оливковый и кремовый', required: false })}
       ${textarea('Ссылки на фото, логотип и примеры работ', 'references', p.references, false, 2)}
-    </div></fieldset>
-    <fieldset><legend>Съёмка и публикации</legend><div class="form-grid">
       ${select('Тон', 'tone', ['Дружелюбный', 'Спокойный', 'Деловой', 'Энергичный'], p.tone)}
+    </div><div class="check-stack">${check('Снимать без лица', 'noFace', p.noFace)}</div></fieldset>
+    <fieldset ${initial ? 'hidden' : ''}><legend>Когда и где будете публиковать видео?</legend><div class="form-grid">
       ${select('Часовой пояс', 'timezone', timeOptions, p.timezone)}
       ${field('Публикаций в неделю', 'frequency', p.frequency, { type: 'number', extra: 'min="1" max="7"' })}
       ${field('Минут за один день съёмки', 'minutes', p.minutes, { type: 'number', extra: 'min="10" max="480"' })}
     </div><p class="form-label">Дни съёмки</p><div class="check-row">${weekdays.map((day, i) => check(day, 'days', p.days.includes(i), i)).join('')}</div>
     ${initial ? `<p class="form-label">Площадки</p><div class="check-row">${platforms.map((platform) => check(platform, 'platforms', false, platform)).join('')}</div>` : ''}
-    <div class="check-stack">${check('Снимать без лица', 'noFace', p.noFace)}${check('Показывать напоминания в кабинете', 'reminders', p.reminders)}
+    <div class="check-stack">${check('Показывать напоминания в кабинете', 'reminders', p.reminders)}
       ${check('Разрешить отправку данных и выбранных записей в настроенную ИИ-модель', 'aiConsent', p.aiConsent)}</div></fieldset>
-    <div class="form-actions">${submit(initial ? 'Сохранить и открыть обзор' : 'Сохранить настройки', 'check')}</div>
+    <div class="form-actions">
+      ${initial ? '<button type="button" class="btn secondary" data-action="previous-question" hidden>Назад</button>' : ''}
+      ${submit(initial ? 'Далее' : 'Сохранить настройки')}
+    </div>
   </form>`;
   if (!initial) return body;
   return `<main class="onboarding"><header>${brand('/')}${button('Выйти', 'logout', { variant: 'text-btn', symbol: 'log-out' })}</header>
-    <div class="onboard-grid"><div class="onboard-copy"><p class="eyebrow label-line"><span></span> Знакомство с бизнесом</p><h1>Что будем<br><em>снимать?</em></h1>
+    <div class="onboard-grid"><div class="onboard-copy"><p class="eyebrow label-line"><span></span> Знакомство с бизнесом</p><h1>Что будем <br><em>снимать?</em></h1>
       <p>Пара деталей о вашей работе поможет составить первый план публикаций.</p>
       <div class="onboard-plan">${icon('gift')}<div><strong>Пробный монтаж включён</strong><small>Вертикальный MP4 и титры</small></div></div>
     </div><div class="card onboard-form">${body}</div></div></main>`;

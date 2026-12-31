@@ -307,7 +307,37 @@ function saveEdit(form, redraw) {
   return change(projectPath('/edit'), 'PATCH', { ...fields, musicId: fields.musicId || null }, redraw);
 }
 
+function questionStep(form, direction) {
+  const groups = [...form.querySelectorAll('fieldset')];
+  const index = groups.findIndex((group) => !group.hidden);
+  if (direction > 0) {
+    for (const input of groups[index].elements) {
+      if (!input.reportValidity()) return false;
+      if (input.required && !input.value.trim()) {
+        input.focus();
+        toast('Заполните поле', true);
+        return false;
+      }
+    }
+  }
+  const next = index + direction;
+  if (next === groups.length) return true;
+  if (!groups[next]) return false;
+  groups[index].hidden = true;
+  groups[next].hidden = false;
+  form.querySelector('progress').value = next + 1;
+  form.querySelector('#question-count').textContent = 'Шаг ' + (next + 1) + ' из ' + groups.length;
+  form.querySelector('[data-action="previous-question"]').hidden = next === 0;
+  form.querySelector('[type="submit"] span').textContent = next === groups.length - 1 ? 'Открыть обзор' : 'Далее';
+  const legend = groups[next].querySelector('legend');
+  legend.tabIndex = -1;
+  legend.focus({ preventScroll: true });
+  form.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  return false;
+}
+
 const actions = {
+  'previous-question': () => questionStep(document.querySelector('[data-onboarding]'), -1),
   close: () => dialog.close(),
   menu: () => { store.menu = !store.menu; show(); },
   'no-op': () => undefined,
@@ -457,6 +487,7 @@ async function submitForm(form) {
     }
     case 'profile-form': {
       const firstProfile = !store.data.profile;
+      if (firstProfile && !questionStep(form, 1)) return;
       await change('/profile', 'PUT', {
         ...body, days: data.getAll('days'), platforms: data.getAll('platforms'),
         noFace: data.has('noFace'), aiConsent: data.has('aiConsent'), reminders: data.has('reminders'),
