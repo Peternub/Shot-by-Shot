@@ -1,6 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
-import { db, updateWorkspace, workspace } from './db.js';
+import { media, removeOwner, removeProject } from './media.js';
+import { editing } from './editing.js';
+import { scripts } from './scripts.js';
+import { producer } from './producer.js';
+import { updateWorkspace, workspace } from './db.js';
 import { requireOwner } from './auth.js';
 import { fail, clean, required, integer, date, find, saveBy, makeStrategy, newProject } from './business.js';
 import { addDays, dateInZone, metrics, platforms, plans, reportFor } from '../shared/domain.js';
@@ -29,7 +33,7 @@ function profileFrom(body) {
     booking: required(body.booking, 'Как записаться', 500), tone: clean(body.tone, 80) || 'Дружелюбный',
     frequency: integer(body.frequency, 'Публикаций в неделю', 1, 7),
     minutes: integer(body.minutes, 'Минут на съёмку', 10, 480), timezone, days,
-    noFace: body.noFace === true, reminders: body.reminders !== false,
+    aiConsent: body.aiConsent === true, noFace: body.noFace === true, reminders: body.reminders !== false,
     colors: clean(body.colors, 120), references: clean(body.references, 1000),
     desiredPlan: plans.some((plan) => plan.id === body.desiredPlan) ? body.desiredPlan : 'pilot'
   };
@@ -172,8 +176,12 @@ cabinet.get('/report.pdf', (req, res) => {
   writeReport(res, state, report);
 });
 
-cabinet.delete('/owner', (req, res) => {
-  if (req.body?.confirmation !== 'УДАЛИТЬ') fail('Введите «УДАЛИТЬ» для подтверждения.');
-  db.prepare('DELETE FROM owners WHERE id = ?').run(req.owner.id);
-  res.clearCookie('mc_session', { path: '/' }).json({ ok: true });
-});
+cabinet.delete('/publications/:id', write((state, body, req) => {
+  find(state.publications, req.params.id, 'Публикация');
+  state.publications = state.publications.filter((row) => row.id !== req.params.id);
+}));
+cabinet.get('/state', (req, res) => res.json(workspace(req.owner.id)));
+cabinet.delete('/owner', removeOwner);
+cabinet.delete('/projects/:project', removeProject);
+cabinet.use('/projects', scripts, media, editing);
+cabinet.use('/producer', producer);
