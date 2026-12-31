@@ -1,4 +1,5 @@
 import express from 'express';
+import { fileURLToPath } from 'node:url';
 import { cabinet } from './cabinet.js';
 import { startEditingQueue } from './editing.js';
 import { auth, sameOrigin } from './auth.js';
@@ -13,6 +14,11 @@ app.use('/api', (req, res, next) => {
 app.use('/api/auth', auth);
 app.use('/api/cabinet', cabinet);
 app.get('/api/health', (req, res) => res.json({ ok: true }));
+const pathFromRoot = (path) => fileURLToPath(new URL('../' + path, import.meta.url));
+app.use('/shared', express.static(pathFromRoot('shared')));
+app.use('/icons', express.static(pathFromRoot('node_modules/lucide-static/icons')));
+app.use('/fonts', express.static(pathFromRoot('node_modules/@fontsource-variable/manrope/files')));
+app.use(express.static(pathFromRoot('public')));
 app.use((error, req, res, next) => {
   if (res.headersSent) return next(error);
   const status = error.status >= 400 && (error.status < 500 || error.publicMessage) ? error.status : 500;
