@@ -115,6 +115,21 @@ function goalForm(suggested = false) {
     </div>`, suggested ? 'Принять цель' : 'Сохранить цель');
 }
 
+function scheduleForm() {
+  const project = currentProject();
+  if (!project || !activeAccounts().length) return toast('Добавьте аккаунт площадки в настройках.', true);
+  const rows = project.placements ?? [];
+  const items = rows.map((row) => {
+    const account = store.data.accounts.find((acc) => acc.id === row.accountId);
+    return `<div class="measurement"><span>${e(account?.platform)} · ${shortDate(row.date)}</span>
+      ${button('Убрать', 'unschedule', { value: row.accountId })}</div>`;
+  }).join('');
+  formModal('Запланировать публикацию', 'schedule-form',
+    select('Площадка', 'accountId', accountOptions(), rows[0]?.accountId) +
+    field('Дата публикации', 'date', rows[0]?.date ?? project.date ?? today(), { type: 'date' }) +
+    items, 'Сохранить дату');
+}
+
 function publicationForm(projectId) {
   const projects = store.data.projects.filter((row) => row.exports.length);
   if (!projects.length) return toast('Сначала соберите готовый ролик.', true);
@@ -335,6 +350,11 @@ const actions = {
     select('Площадка', 'platform', platforms) + field('Название или имя аккаунта', 'name'), 'Добавить аккаунт'),
   'archive-account': (value) => change('/accounts/' + value, 'DELETE'),
   publication: publicationForm,
+  schedule: scheduleForm,
+  unschedule: async (accountId) => {
+    await change(projectPath('/schedule/' + accountId), 'DELETE');
+    scheduleForm();
+  },
   sample: sampleForm,
   followers: followersForm,
   lead: (value) => formModal('Привязать заявку', 'lead-form', `<input type="hidden" name="id" value="${value}">
@@ -449,6 +469,7 @@ async function submitForm(form) {
     }
     case 'goal-form': await change('/goals', 'POST', body); break;
     case 'account-form': await change('/accounts', 'POST', body); break;
+    case 'schedule-form': await change(projectPath('/schedule'), 'PUT', body); break;
     case 'publication-form': await change('/publications', 'POST', body); break;
     case 'followers-form': await change('/followers', 'PUT', body); break;
     case 'sample-form': await change('/publications/' + body.id + '/sample', 'PUT', body); break;

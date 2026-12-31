@@ -1,6 +1,6 @@
 import { addDays } from '/shared/domain.js';
 import {
-  button, check, e, empty, field, icon, nav, nf, pill, projectHref, select, shortDate, statusLabel, store, submit, textarea
+  button, check, e, empty, field, icon, nav, nf, pill, projectHref, select, shortDate, statusLabel, store, submit, textarea, today
 } from './ui.js';
 
 const steps = [['script', 'Сценарий', 'file-text'], ['shoot', 'Съёмка', 'camera'], ['edit', 'Монтаж', 'clapperboard'], ['export', 'Экспорт', 'download']];
@@ -25,7 +25,7 @@ export function videos() {
 
 function uploadControl(label, purpose, scene = '', capture = false) {
   const visual = purpose === 'shot';
-  const accept = visual ? (capture ? 'video/*' : 'video/mp4,video/quicktime,video/webm,image/jpeg,image/png,.mov,.heic') :
+  const accept = visual ? (capture ? 'video/*' : 'video/mp4,video/quicktime,video/webm,image/jpeg,image/png,.mov') :
     'audio/*,.weba,.m4a,.mp3,.wav';
   return `<label class="btn secondary upload-control">${icon(capture ? 'camera' : 'upload')}<span>${label}</span>
     <input type="file" data-upload="${purpose}" data-scene="${scene}" accept="${accept}" ${capture ? 'capture="environment"' : ''}></label>`;
@@ -153,10 +153,14 @@ export function videoProject(project) {
   const upload = store.pendingUploads.get(project.id);
   return `<a class="back-link" href="#/videos">${icon('arrow-left')} Все ролики</a>
     <div class="page-heading editor-heading"><div><h1>${e(project.topic)}</h1><p>${statusLabel[project.status]} · 9:16 ${project.noFace ? '· Без лица' : ''}</p></div>
-      ${button('Удалить проект', 'delete-project', { variant: 'text-btn', symbol: 'trash-2' })}</div>
+      <div class="flex wrap">${button('Запланировать', 'schedule', { symbol: 'calendar-days' })}
+      ${button('Удалить проект', 'delete-project', { variant: 'text-btn', symbol: 'trash-2' })}</div></div>
     <nav class="step-nav" aria-label="Этапы создания видео">${steps.map(([key, title, symbol]) =>
       `<a href="${projectHref(project.id)}/${key}" ${tab === key ? 'aria-current="page"' : ''}>${icon(symbol)}${title}</a>`).join('')}</nav>
     ${upload ? `<div class="notice" role="status">${icon('upload')}<span id="upload-status">${e(upload.message)}</span></div>` : ''}
+    ${project.exports.length && !project.sourcesRemoved && project.assets.length &&
+      today() === addDays(project.exports.at(-1).createdAt.slice(0, 10), 6) ?
+      '<div class="notice notice-warm" role="status">Завтра истечёт срок хранения исходников. Монтажи останутся доступны.</div>' : ''}
     ${panels[tab](project)}`;
 }
 

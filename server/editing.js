@@ -207,8 +207,12 @@ async function render(ownerId, projectId, job) {
         { cwd: staging, signal });
       await rename(join(staging, 'result.partial.mp4'), join(staging, 'result.mp4'));
     }
+    const title = captions(job.settings.title, 1)[0]?.lines ?? [];
+    const coverText = assFile([{ lines: title, start: 0, end: 5 }], job.settings.titleStyle)
+      .replace(',70,70,245,1', ',70,70,160,1');
+    await writeFile(join(staging, 'cover.ass'), coverText, 'utf8');
     await videoTool([
-      '-ss', String(Math.min(job.settings.coverAt, offset - 0.1)), '-i', 'result.mp4',
+      '-ss', String(Math.min(job.settings.coverAt, offset - 0.1)), '-i', 'result.mp4', '-vf', 'ass=cover.ass',
       '-frames:v', '1', '-q:v', '2', 'cover.jpg'
     ], { cwd: staging, signal });
     const srt = combined.map((cue, index) => [
@@ -231,12 +235,16 @@ async function render(ownerId, projectId, job) {
         });
         state.exportsUsed++;
       }
-      project.job = { id: job.id, hash: job.hash, status: 'ready', progress: 100 };
+      project.job = {
+        id: job.id, hash: job.hash, status: 'ready', progress: 100,
+        attempts: project.job.attempts, elapsedMs: Date.now() - project.job.startedAt
+      };
       project.status = 'ready';
     });
     if (active) {
       await Promise.all([
         rm(join(staging, 'concat.txt'), { force: true }),
+        rm(join(staging, 'cover.ass'), { force: true }),
         ...job.settings.scenes.flatMap((scene, index) => ['.mp4', '.ass'].map((ext) =>
           rm(join(staging, 'scene-' + index + ext), { force: true })))
       ]);
@@ -247,6 +255,8 @@ async function render(ownerId, projectId, job) {
         changeJob(ownerId, projectId, job.id, (project) => {
           if (project.job.status !== 'running') return;
           project.job.status = 'failed';
+          project.job.errorCode = error.code === 'ENOENT' ? 'tool_missing' : 'render_failed';
+          project.job.elapsedMs = Date.now() - project.job.startedAt;
           project.job.error = error.code === 'ENOENT'
             ? 'Установите FFmpeg и проверьте настройки сервера.'
             : 'Не удалось обработать один из этапов. Исходники и правки сохранены. Повторите монтаж.';

@@ -122,6 +122,21 @@ cabinet.post('/projects', write((state, body) => {
   }));
 }));
 
+cabinet.put('/projects/:id/schedule', write((state, body, req) => {
+  const project = find(state.projects, req.params.id, 'Видео');
+  const account = find(state.accounts, body.accountId, 'Площадка');
+  if (account.archived) fail('Площадка в архиве.');
+  if (state.publications.some((row) => row.projectId === project.id && row.accountId === account.id)) fail('Ролик уже опубликован на этой площадке.');
+  const planned = date(body.date);
+  project.placements ??= [];
+  saveBy(project.placements, { accountId: account.id, date: planned }, ['accountId']);
+}));
+
+cabinet.delete('/projects/:id/schedule/:account', write((state, body, req) => {
+  const project = find(state.projects, req.params.id, 'Видео');
+  project.placements = (project.placements ?? []).filter((row) => row.accountId !== req.params.account);
+}));
+
 cabinet.post('/publications', write((state, body) => {
   const project = find(state.projects, body.projectId, 'Видео');
   if (!project.exports.length) fail('Сначала соберите видео.');
@@ -134,6 +149,7 @@ cabinet.post('/publications', write((state, body) => {
     fail('Такая публикация уже добавлена.');
   }
   const version = body.exportId ? find(project.exports, body.exportId, 'Версия') : project.exports.at(-1);
+  project.placements = (project.placements ?? []).filter((row) => row.accountId !== account.id);
   state.publications.push({
     id: randomUUID(), projectId: project.id, exportId: version.id, accountId: account.id,
     url: url.href, date: date(body.date), samples: [], leads: []

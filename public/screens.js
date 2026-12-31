@@ -132,8 +132,10 @@ function calendar() {
     const projects = state.projects.filter((row) => row.date === date);
     const tasks = (state.strategy?.confirmed ? state.strategy.tasks : []).filter((row) => row.date === date && !projects.some((project) => project.taskId === row.id));
     const placements = state.publications.filter((row) => row.date === date);
-    if (mode === 'month' && !projects.length && !tasks.length && !placements.length) continue;
-    items.push({ date, projects, tasks, placements });
+    const scheduled = state.projects.flatMap((project) => (project.placements ?? [])
+      .filter((row) => row.date === date).map((row) => ({ project, account: state.accounts.find((acc) => acc.id === row.accountId) })));
+    if (mode === 'month' && !projects.length && !tasks.length && !placements.length && !scheduled.length) continue;
+    items.push({ date, projects, tasks, placements, scheduled });
   }
   const missed = (state.strategy?.confirmed ? state.strategy.tasks : []).find((row) => row.date < today() &&
     !state.projects.some((project) => project.taskId === row.id));
@@ -144,14 +146,15 @@ function calendar() {
       <button class="icon-btn" data-action="move-calendar" data-value="-1" aria-label="Предыдущий период">${icon('chevron-left')}</button>
       <button class="icon-btn" data-action="move-calendar" data-value="1" aria-label="Следующий период">${icon('chevron-right')}</button></div></div>
     ${missed ? `<div class="notice notice-warm">${icon('calendar-clock')}<span>Пропущена задача «${e(missed.topic)}»</span>${button('Предложить перенос', 'reschedule', { value: missed.id })}</div>` : ''}
-    ${items.length ? `<div class="calendar-list">${items.map(({ date, projects, tasks, placements }) => `<div class="calendar-row">
+    ${items.length ? `<div class="calendar-list">${items.map(({ date, projects, tasks, placements, scheduled }) => `<div class="calendar-row">
       <div class="calendar-day ${date === today() ? 'is-today' : ''}"><strong>${date.slice(-2)}</strong><small>${shortDate(date, { weekday: 'short' })}</small></div>
       <div class="calendar-events">${projects.map((project) =>
         `<div class="schedule-item"><a href="${projectHref(project.id)}">${e(project.topic)}</a>${pill(statusLabel[project.status], 'green')}
           ${project.exports.length ? button('Скачать', 'download-project', { value: project.id, symbol: 'download' }) + button('Подпись', 'copy-caption', { value: project.id, symbol: 'copy' }) : ''}</div>`).join('')}
         ${tasks.map((task) => `<div class="schedule-item"><span>${e(task.topic)}</span>${pill('Запланировано')}${button('Начать', 'start-task', { value: task.id })}</div>`).join('')}
         ${placements.map((row) => `<div class="schedule-item"><a href="${e(row.url)}" target="_blank" rel="noopener">${e(state.accounts.find((acc) => acc.id === row.accountId)?.platform ?? 'Публикация')}</a>${pill('Опубликовано', 'green')}</div>`).join('')}
-        ${projects.length || tasks.length || placements.length ? '' : '<span class="muted">Свободно</span>'}</div></div>`).join('')}</div>` :
+        ${scheduled.map(({ project, account }) => `<div class="schedule-item"><a href="${projectHref(project.id)}">${e(project.topic)}</a>${pill(account?.platform ?? 'Площадка')}${pill('Запланировано', 'warm')}</div>`).join('')}
+        ${projects.length || tasks.length || placements.length || scheduled.length ? '' : '<span class="muted">Свободно</span>'}</div></div>`).join('')}</div>` :
       empty('calendar-days', 'В этом месяце пока нет публикаций.', nav('Открыть план', '#/goals'))}</section>`;
 }
 

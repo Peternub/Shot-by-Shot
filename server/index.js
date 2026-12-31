@@ -2,6 +2,7 @@ import express from 'express';
 import { fileURLToPath } from 'node:url';
 import { cabinet } from './cabinet.js';
 import { startEditingQueue } from './editing.js';
+import { startBackups } from './backups.js';
 import { auth, sameOrigin } from './auth.js';
 import { appUrl, localMode, port } from './config.js';
 
@@ -27,5 +28,6 @@ app.use((error, req, res, next) => {
 
 app.listen(port, localMode ? '127.0.0.1' : '0.0.0.0', () => {
   startEditingQueue();
+  startBackups();
   console.log('MAIN CHARACTER: ' + appUrl.origin);
 });

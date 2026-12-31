@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import express from 'express';
 
 test('Код одноразовый, а состояние нового владельца изолировано', async () => {
@@ -43,6 +44,18 @@ test('Код одноразовый, а состояние нового влад
     const other = await (await post('verify', { email: second, code: next.devCode })).json();
     assert.notEqual(other.owner.id, owner.id);
     assert.equal(other.state.profile, null);
+
+    process.env.BACKUP_DIR = join(temp, 'backup');
+    const { maintainBackups } = await import('../server/backups.js');
+    await maintainBackups(new Date('2026-03-01T10:00:00Z'));
+    const restored = new DatabaseSync(join(temp, 'backup', 'main-character-2026-03-01.sqlite'), { readOnly: true });
+    try {
+      assert.equal(restored.prepare('SELECT COUNT(*) AS count FROM owners').get().count, 2);
+      const snapshot = restored.prepare('SELECT data FROM workspaces WHERE owner_id = ?').get(owner.id);
+      assert.equal(JSON.parse(snapshot.data).profile.name, 'Первая кофейня');
+    } finally {
+      restored.close();
+    }
   } finally {
     await new Promise((resolve) => server.close(resolve));
     db.close();
