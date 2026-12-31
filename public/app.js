@@ -1,6 +1,6 @@
 import { addDays, metrics, platforms, sections } from '/shared/domain.js';
 import { landing } from './landing.js';
-import { demoActions, demoNiche } from './demo.js';
+import { demoActions, demoNiche, mountDemo } from './demo.js';
 import { goalsScreen, overview, planScreen, producerScreen, profileForm, settings, shell } from './screens.js';
 import { sceneFields, videoProject, videos } from './videos.js';
 import {
@@ -34,8 +34,11 @@ function show() {
   const privateRoute = parseRoute();
   if (!store.owner || !privateRoute) {
     root.innerHTML = landing();
+    void mountDemo();
     return;
   }
+  root.querySelector(".gate-world")?.remove();
+  void mountDemo();
   if (!store.data.profile) {
     root.innerHTML = profileForm(true);
     return;

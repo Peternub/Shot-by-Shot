@@ -16,6 +16,7 @@ app.use('/api/auth', auth);
 app.use('/api/cabinet', cabinet);
 app.get('/api/health', (req, res) => res.json({ ok: true }));
 const pathFromRoot = (path) => fileURLToPath(new URL('../' + path, import.meta.url));
+app.use('/three', express.static(pathFromRoot('node_modules/three/build')));
 app.use('/shared', express.static(pathFromRoot('shared')));
 app.use('/icons', express.static(pathFromRoot('node_modules/lucide-static/icons')));
 app.use('/fonts', express.static(pathFromRoot('node_modules/@fontsource-variable/manrope/files')));

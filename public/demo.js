@@ -18,6 +18,20 @@ const archive = ['Зацепка', 'Основная часть', 'Действ�
 
 export const demoNiche = () => demos[store.demo].niche;
 
+let hall;
+let loading;
+
+export async function mountDemo(enter = false) {
+  const world = document.querySelector('.gate-world');
+  if (!world) {
+    hall?.detach();
+    return;
+  }
+  loading ??= import('./hall.js').then(({ createHall }) => createHall()).catch(() => null);
+  hall = await loading;
+  if (world.isConnected) hall?.attach(world, enter && !matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+
 function door() {
   return `<div class="gate-doors" aria-hidden="true"><div class="gate-leaf"></div><div class="gate-leaf"></div></div>`;
 }
@@ -102,6 +116,7 @@ function redraw(enter = false, focus = '#gate-title') {
   const panel = document.querySelector('#demo-panel');
   if (!panel) return;
   panel.innerHTML = demoPanel(enter);
+  void mountDemo(enter);
   panel.querySelector(focus)?.focus({ preventScroll: true });
 }
 

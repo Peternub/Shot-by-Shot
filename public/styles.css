@@ -567,3 +567,20 @@ legend { font-size: 14px; font-weight: 800; padding: 0 5px; }
 @media (prefers-reduced-motion: reduce) {
   .gate-enter .gate-leaf, .gate-enter .gate-content, .gate-loading .icon { animation: none; }
 }
+.gate-world.rendered { background: #080808; }
+.rendered > canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+.rendered .gate-arch { background: none; box-shadow: none; border: 0; }
+.rendered::before, .rendered .gate-arch::before, .rendered .gate-doors, .rendered .gate-emblem { display: none; }
+.rendered .gate-steps button, .rendered .gate-footer button { background: #090909dd; color: white; border-color: #ffffff42; }
+.rendered .gate-steps button[aria-current] { border-color: #fff; }
+.rendered .gate-welcome h3 { font: 500 clamp(26px, 3.2vw, 42px)/1.05 var(--serif); color: #fff; text-shadow: 0 2px 6px black, 0 2px 22px black; }
+.rendered .gate-welcome .btn { background: white; color: black; border: none; }
+.rendered .gate-welcome small { color: white; }
+.rendered .gate-enter .gate-content { animation: arrival 2.15s ease-out both; }
+@keyframes arrival {
+  0%, 74% { opacity: 0; transform: translateZ(-150px); visibility: hidden; }
+  100% { opacity: 1; transform: none; visibility: visible; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rendered .gate-enter .gate-content { animation: none; }
+}
