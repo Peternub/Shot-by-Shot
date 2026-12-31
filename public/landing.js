@@ -20,27 +20,29 @@ export function landing() {
     ? nav('Открыть кабинет', '#/overview', variant, 'arrow-up-right')
     : button(title, 'signup', { variant, right: 'arrow-up-right' });
   return `<div class="landing" id="top">
-    <header class="site-header frame">${brand('#top')}<nav aria-label="Навигация по странице"><a href="#demo">Демо</a><a href="#prices">Тарифы</a><a href="#faq">Вопросы</a></nav>
-      <div class="site-actions">${authenticated ? '' : button('Войти', 'login', { variant: 'text-btn' })}${cta('Попробовать бесплатно')}</div>
-    </header>
-    <main>
+    <div class="opening">
+      <header class="site-header frame">${brand('#top')}<nav aria-label="Навигация по странице"><a href="#demo">Демо</a><a href="#prices">Тарифы</a><a href="#faq">Вопросы</a></nav>
+        <div class="site-actions">${authenticated ? nav('Кабинет', '#/overview', 'text-btn') : button('Войти', 'login', { variant: 'text-btn' })}</div>
+      </header>
       <section class="hero frame">
-        <div class="hero-copy"><p class="eyebrow label-line"><span></span> ИИ-ПРОДЮСЕР ДЛЯ МАЛОГО БИЗНЕСА</p>
-          <h1>От идеи до<br><em>готового</em><br>ролика<span class="title-dot">.</span></h1>
-          <p class="hero-description">Снимайте на телефон по готовому сценарию. MAIN CHARACTER соберёт видео, добавит титры и подскажет, что снять дальше.</p>
-          <div class="flex hero-actions">${cta('Попробовать бесплатно')}${nav('Смотреть демо', '#demo', 'secondary', 'play')}</div>
-          <p class="hero-foot">${icon('check')} Один монтаж в подарок · без привязки карты</p>
+        <div class="story-copy">
+          <h1>Shot <em>by</em> Shot</h1>
+          <p class="tagline">ИИ-ПРОДЮСЕР ДЛЯ<br>МАЛОГО БИЗНЕСА</p>
+          ${cta('Попробовать бесплатно')}
         </div>
-        <div class="hero-visual">
-          <div class="visual-caption"><span></span> ВИДЕО ДЛЯ СОЦСЕТЕЙ</div>
-          <div class="hero-phone"><img src="/media/coffee.webp" alt="Бариста наливает молоко в чашку" fetchpriority="high"><div class="phone-shade"></div>
-            <div class="phone-top"><span></span> 30 СЕК</div><div class="phone-caption">Латте или<br>капучино?</div>
-          </div>
-        </div>
+        <div class="story-photo"><img src="/media/coffee.webp" alt="Бариста наливает молоко в чашку" fetchpriority="high"></div>
       </section>
-      <section class="process-strip frame" aria-label="Этапы работы">
-        ${[['lightbulb', 'Идея и сценарий'], ['camera', 'Съёмка по кадрам'], ['clapperboard', 'Автоматический монтаж'], ['chart-no-axes-combined', 'Отчёт по публикациям']].map(([symbol, title]) =>
-          `<div>${icon(symbol)}<span>${title}</span></div>`).join('')}
+      <a class="scroll-hint frame" href="#story">${icon('arrow-down')} Как это работает</a>
+    </div>
+    <main>
+      <section id="story" class="story frame">
+        <div class="story-photo"><img src="/media/barber.webp" alt="Мастер за работой в барбершопе" loading="lazy"></div>
+        <div class="story-copy">
+          <p class="eyebrow label-line"><span></span> Как это работает</p>
+          <h2>Покажите своё дело <em>в кадре</em></h2>
+          <p>Расскажите о своём бизнесе. ИИ предложит идею ролика, напишет сценарий и подскажет, что снять на телефон.</p>
+          <p>Загрузите отснятые кадры. Shot by Shot соберёт их в вертикальное видео и добавит титры.</p>
+        </div>
       </section>
       <section id="demo" aria-label="Демонстрация создания ролика">${demoPanel()}</section>
       <section id="prices" class="price-section"><div class="frame marketing-section">
@@ -50,7 +52,7 @@ export function landing() {
       <section id="faq" class="frame marketing-section faq">
         <div class="marketing-intro"><p class="eyebrow">Ответы на вопросы</p><h2>Что нужно для старта</h2></div>
         <div>
-          <details><summary>Можно снимать без лица? ${icon('plus')}</summary><p>Да. Выберите этот режим в анкете. Сценарий будет построен вокруг рук, предметов или записи экрана.</p></details>
+          <details><summary>Можно снимать без лица? ${icon('plus')}</summary><p>Да. Включите этот режим в настройках профиля. Сценарий будет построен вокруг рук, предметов или записи экрана.</p></details>
           <details><summary>На что снимать? ${icon('plus')}</summary><p>Достаточно телефона. По каждому кадру вы получите подсказку с ракурсом, действием, длительностью и репликой.</p></details>
           <details><summary>Кто публикует видео? ${icon('plus')}</summary><p>Вы скачиваете готовое видео и публикуете его в Reels, TikTok, YouTube Shorts или VK Клипах. После публикации добавьте ссылку и показатели для отчёта.</p></details>
           <details><summary>Нужна ли карта для пробного монтажа? ${icon('plus')}</summary><p>Карта не нужна. Пробный тариф включает один экспорт вертикального MP4.</p></details>

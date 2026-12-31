@@ -22,7 +22,7 @@ export const button = (label, action, options = {}) => {
 };
 export const nav = (label, href, variant = 'secondary', symbol = '') =>
   `<a class="btn ${variant}" href="${e(href)}"><span>${e(label)}</span>${symbol ? icon(symbol) : ''}</a>`;
-export const brand = (href = '/') => `<a class="brand" href="${href}"><img src="/mark.svg" width="38" height="38" alt=""><span>MAIN<br>CHARACTER<span class="brand-dot">.</span></span></a>`;
+export const brand = (href = '/') => `<a class="brand" href="${href}"><img src="/mark.svg" width="38" height="38" alt=""><span>SHOT<br>BY SHOT<span class="brand-dot">.</span></span></a>`;
 export const pill = (text, tone = '') => `<span class="pill ${tone}">${e(text)}</span>`;
 export const empty = (symbol, text, action = '') => `<div class="empty">${icon(symbol)}<p>${e(text)}</p>${action}</div>`;
 export const field = (label, name, value = '', options = {}) => {
