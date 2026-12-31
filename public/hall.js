@@ -88,7 +88,7 @@ export function createHall() {
   let frame;
   let parent;
   let start;
-  let origin;
+  const origin = 8.6;
   function paint(time) {
     const t = start == null ? 0 : Math.min(1, (time - start) / 1850);
     const angle = smooth(t / 0.64) * 1.55;
@@ -107,8 +107,7 @@ export function createHall() {
     const { clientWidth: width, clientHeight: height } = parent;
     if (!width || !height) return;
     camera.aspect = width / height;
-    origin = 8.6;
-    camera.fov = Math.max(48, T.MathUtils.radToDeg(2 * Math.atan(2.6 / (origin * camera.aspect))));
+    camera.fov = Math.max(48, T.MathUtils.radToDeg(2 * Math.atan(2.12 / (origin * camera.aspect))));
     camera.updateProjectionMatrix();
     renderer.setPixelRatio(Math.min(1.5, devicePixelRatio));
     renderer.setSize(width, height, false);
